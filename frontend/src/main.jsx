@@ -15,6 +15,9 @@ import App from "./App.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
 import { ConfirmProvider } from "./context/ConfirmContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
+import LimiteDeError from "./components/shared/LimiteDeError.jsx";
+import PantallaError from "./components/shared/PantallaError.jsx";
+import { reportarErrorCliente } from "./utils/erroresCliente.js";
 
 // Tras una publicación, una pestaña abierta sigue con el JS anterior y, al
 // entrar a una pantalla que no había cargado, pide un chunk que ya no
@@ -37,16 +40,33 @@ window.addEventListener("vite:preloadError", (evento) => {
   window.location.reload();
 });
 
-createRoot(document.getElementById("root")).render(
+// Errores al dibujar: React 19 llama a onCaughtError con cada error que
+// atrapa un boundary (LimiteDeError) y a onUncaughtError con los que no
+// atrapa ninguno. Es el único sitio desde el que se avisan al servidor
+// (utils/erroresCliente.js); se siguen mostrando en la consola como antes.
+function alFallarAlDibujar(error, info) {
+  console.error(error);
+  reportarErrorCliente(error, info);
+}
+
+// Boundary global: si falla algo fuera de las páginas (proveedores, rutas,
+// el propio menú), un mensaje con «Recargar» en vez de la pantalla en
+// blanco. Cada página tiene además el suyo (App.jsx y AppShell.jsx).
+createRoot(document.getElementById("root"), {
+  onCaughtError: alFallarAlDibujar,
+  onUncaughtError: alFallarAlDibujar,
+}).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
-          <ConfirmProvider>
-            <App />
-          </ConfirmProvider>
-        </ToastProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <LimiteDeError fallback={(error) => <PantallaError error={error} completa />}>
+      <BrowserRouter>
+        <AuthProvider>
+          <ToastProvider>
+            <ConfirmProvider>
+              <App />
+            </ConfirmProvider>
+          </ToastProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </LimiteDeError>
   </StrictMode>
 );

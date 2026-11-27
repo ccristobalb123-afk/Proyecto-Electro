@@ -108,8 +108,8 @@ export async function actualizarDocumento(vehiculoId, documentoId, datos) {
   return apiClient.patch(`/vehiculos/${vehiculoId}/documentos/${documentoId}`, datos);
 }
 
-export async function obtenerHistorial(placa) {
-  return apiClient.get(`/vehiculos/${placa}/historial`);
+export async function obtenerHistorial(placa, { signal } = {}) {
+  return apiClient.get(`/vehiculos/${placa}/historial`, undefined, { signal });
 }
 
 // "12/03/2027" a partir de "2027-03-12", sin pasar por la zona horaria

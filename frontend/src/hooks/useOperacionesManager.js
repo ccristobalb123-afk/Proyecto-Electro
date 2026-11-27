@@ -45,9 +45,11 @@ export function useOperacionesManager() {
   const [tab, setTab] = useState(["vehiculos", "asignaciones"].includes(searchParams.get("tab")) ? searchParams.get("tab") : "equipos"); // "equipos" | "vehiculos" | "asignaciones"
   const [errorEquipo, setErrorEquipo] = useState("");
   const [errorVehiculo, setErrorVehiculo] = useState("");
-  const [historialItems, setHistorialItems] = useState([]);
-  const [historialAsignaciones, setHistorialAsignaciones] = useState(null); // solo equipos
-  const [cargandoHistorial, setCargandoHistorial] = useState(false);
+  // Hoja de vida del registro abierto en el modal. `de` = el registro
+  // (modalHistorial.dato) al que corresponden estos datos: mientras no
+  // coincide con el abierto, se está cargando.
+  const [historial, setHistorial] = useState({ de: null, items: [], asignaciones: null, error: null });
+  const [intentoHistorial, setIntentoHistorial] = useState(0);
 
   const [filtroEmpresa, setFiltroEmpresa] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("");
@@ -142,23 +144,38 @@ export function useOperacionesManager() {
 
   // Trae la hoja de vida (equipo o vehículo) recién cuando se abre el
   // modal, no de antemano para todos los registros.
+  // Al abrir otro registro (o cerrar el modal) se cancela la petición
+  // anterior y su respuesta se descarta: antes, abrir A y enseguida B podía
+  // mostrar la hoja de vida de A en el modal de B si la de A llegaba tarde.
+  // Un error se muestra como error (antes salía "sin historial").
   useEffect(() => {
-    if (!modalHistorial.dato) return;
-    setCargandoHistorial(true);
-    setHistorialAsignaciones(null);
+    const dato = modalHistorial.dato;
+    if (!dato) return;
+    const controller = new AbortController();
+    const { signal } = controller;
     // Por id: los equipos sin código (arnés, estrobos...) también tienen hoja de vida.
-    const esVehiculo = !!modalHistorial.dato.placa;
-    const obtener = esVehiculo
-      ? vehiculosService.obtenerHistorial(modalHistorial.dato.placa)
-      : equiposService.obtenerHojaDeVida(modalHistorial.dato.id);
-    const asignaciones = esVehiculo ? Promise.resolve(null) : equiposService.obtenerAsignaciones(modalHistorial.dato.id).catch(() => []);
-    Promise.all([obtener.catch(() => []), asignaciones])
+    const esVehiculo = !!dato.placa;
+    const obtener = esVehiculo ? vehiculosService.obtenerHistorial(dato.placa, { signal }) : equiposService.obtenerHojaDeVida(dato.id, { signal });
+    // Las asignaciones son un extra: si fallan, la hoja de vida se muestra igual.
+    const asignaciones = esVehiculo ? Promise.resolve(null) : equiposService.obtenerAsignaciones(dato.id, { signal }).catch(() => []);
+    Promise.all([obtener, asignaciones])
       .then(([items, asig]) => {
-        setHistorialItems(items);
-        setHistorialAsignaciones(asig);
+        if (!signal.aborted) setHistorial({ de: dato, items, asignaciones: asig, error: null });
       })
-      .finally(() => setCargandoHistorial(false));
-  }, [modalHistorial.dato]);
+      .catch((error) => {
+        if (!signal.aborted) setHistorial({ de: dato, items: [], asignaciones: null, error });
+      });
+    return () => controller.abort();
+  }, [modalHistorial.dato, intentoHistorial]);
+  const historialVigente = modalHistorial.dato !== null && historial.de === modalHistorial.dato;
+  const cargandoHistorial = modalHistorial.dato !== null && !historialVigente;
+  const historialItems = historialVigente ? historial.items : [];
+  const historialAsignaciones = historialVigente ? historial.asignaciones : null;
+  const errorHistorial = historialVigente ? historial.error : null;
+  function reintentarHistorial() {
+    setHistorial((h) => ({ ...h, de: null }));
+    setIntentoHistorial((n) => n + 1);
+  }
 
   function cambiarTab(nuevoTab) {
     setTab(nuevoTab);
@@ -685,7 +702,7 @@ export function useOperacionesManager() {
     estadoDocumento: (id) => (acciones.ocupado(`documento-${id}`) ? acciones.texto(`documento-${id}`, "Subiendo archivo…") : null),
 
     // Modal: historial
-    modalHistorial, cargandoHistorial, historialItems, historialAsignaciones,
+    modalHistorial, cargandoHistorial, historialItems, historialAsignaciones, errorHistorial, reintentarHistorial,
 
     // Modal: nuevo equipo
     modalNuevo,

@@ -92,8 +92,8 @@ export async function listarAsignacionesActuales({ signal } = {}) {
 }
 
 // Quién tuvo el equipo, desde y hasta cuándo (la más reciente primero).
-export async function obtenerAsignaciones(equipoId) {
-  return apiClient.get(`/equipos/${equipoId}/asignaciones`);
+export async function obtenerAsignaciones(equipoId, { signal } = {}) {
+  return apiClient.get(`/equipos/${equipoId}/asignaciones`, undefined, { signal });
 }
 
 // Envía el equipo a mantenimiento, exigiendo un comentario de qué tiene.
@@ -119,6 +119,6 @@ export async function registrarInspeccion(equipoId, datosInspeccion) {
 }
 
 // Por id: los equipos sin código también tienen hoja de vida.
-export async function obtenerHojaDeVida(equipoId) {
-  return apiClient.get(`/equipos/${equipoId}/historial`);
+export async function obtenerHojaDeVida(equipoId, { signal } = {}) {
+  return apiClient.get(`/equipos/${equipoId}/historial`, undefined, { signal });
 }

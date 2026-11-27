@@ -249,6 +249,8 @@ function Operaciones() {
         open={o.modalHistorial.abierto}
         seleccionado={o.modalHistorial.dato}
         cargando={o.cargandoHistorial}
+        error={o.errorHistorial}
+        onReintentar={o.reintentarHistorial}
         items={o.historialItems}
         asignaciones={o.historialAsignaciones}
         onClose={o.modalHistorial.cerrar}

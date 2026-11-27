@@ -106,6 +106,8 @@ export async function subirArchivo(archivo, { onProgreso } = {}) {
     const renovacion = await intentarRenovarSesion();
     if (renovacion.ok) {
       ({ status, json } = await enviar(archivo, onProgreso));
+    } else if (renovacion.code === "DEMASIADOS_INTENTOS") {
+      throw new ApiError("DEMASIADOS_INTENTOS", renovacion.mensaje, 429);
     } else if (renovacion.code !== "SIN_CONEXION") {
       avisarSesionExpirada(renovacion.code === "NO_AUTENTICADO" ? "SESION_EXPIRADA" : renovacion.code);
     }

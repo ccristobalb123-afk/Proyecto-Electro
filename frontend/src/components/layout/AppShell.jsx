@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import GlobalSearch from "./GlobalSearch";
 import {
   IconDashboard,
@@ -15,6 +15,8 @@ import {
 import NotificacionesBell from "../shared/NotificacionesBell";
 import CambiarPasswordModal from "../shared/CambiarPasswordModal";
 import SesionesModal from "../shared/SesionesModal";
+import LimiteDeError from "../shared/LimiteDeError";
+import PantallaError from "../shared/PantallaError";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
@@ -81,6 +83,7 @@ const NAV_ITEMS = [
 
 export function AppShell({ title, topbarExtra, children }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [modalPassword, setModalPassword] = useState(false);
   const [modalSesiones, setModalSesiones] = useState(false);
@@ -214,7 +217,14 @@ export function AppShell({ title, topbarExtra, children }) {
           </div>
           <div className={TOPBAR_ACCION}>{topbarExtra}</div>
         </header>
-        <main className={MAIN}>{children}</main>
+        <main className={MAIN}>
+          {/* Si falla algo del contenido, el error se muestra acá y el menú
+              y la barra de arriba (con la campana) siguen funcionando. Se
+              reinicia con cada navegación. */}
+          <LimiteDeError claveReinicio={`${location.pathname}${location.search}#${location.key}`} fallback={(error) => <PantallaError error={error} />}>
+            {children}
+          </LimiteDeError>
+        </main>
       </div>
 
       <SesionesModal open={modalSesiones} onClose={() => setModalSesiones(false)} />

@@ -10,6 +10,8 @@ import { useAccion } from "./useAccion";
 import { useConfirm } from "../context/ConfirmContext";
 import { useToast } from "../context/ToastContext";
 
+const SIN_LISTA_TRABAJADORES = "No se pudo cargar la lista de trabajadores. Recarga la página para volver a intentarlo.";
+
 export const ESTADO_LABEL_RRHH = {
   vigente: "Vigente",
   porvencer: "Por vencer",
@@ -105,14 +107,31 @@ export function useRrhhManager() {
   // necesitamos el personal completo, sin filtrar.
   const [trabajadoresRegistrados, setTrabajadoresRegistrados] = useState([]);
 
-  async function cargarTrabajadoresRegistrados() {
-    const nombres = await contratosService.listarTrabajadoresRegistrados();
-    setTrabajadoresRegistrados(nombres);
+  // Si falla, un aviso visible (antes la promesa quedaba sin manejar y el
+  // selector de "Trabajador" de Cursos/EMO aparecía vacío sin explicación).
+  function cargarTrabajadoresRegistrados() {
+    return contratosService
+      .listarTrabajadoresRegistrados()
+      .then(setTrabajadoresRegistrados)
+      .catch(() =>
+        mostrarToast(SIN_LISTA_TRABAJADORES, { tipo: "error" })
+      );
   }
 
   useEffect(() => {
-    cargarTrabajadoresRegistrados();
-  }, []);
+    let vigente = true;
+    contratosService
+      .listarTrabajadoresRegistrados()
+      .then((nombres) => {
+        if (vigente) setTrabajadoresRegistrados(nombres);
+      })
+      .catch(() => {
+        if (vigente) mostrarToast(SIN_LISTA_TRABAJADORES, { tipo: "error" });
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [mostrarToast]);
 
   // Se re-consulta al backend cuando cambia de pestaña o de filtro, en
   // vez de traer todo de antemano y filtrar en el cliente.

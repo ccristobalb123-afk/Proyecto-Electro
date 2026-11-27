@@ -115,6 +115,17 @@ async function pedirRenovacion() {
     return { ok: true };
   }
   if (respuesta.status === 409) return { ok: true };
+  // Límite de renovaciones (429): la sesión sigue siendo válida, solo hay
+  // que esperar. No se trata como sesión vencida (eso cerraba la sesión).
+  if (respuesta.status === 429) {
+    let mensaje;
+    try {
+      mensaje = (await respuesta.json())?.error?.message;
+    } catch {
+      // sin cuerpo: queda el mensaje genérico
+    }
+    return { ok: false, code: "DEMASIADOS_INTENTOS", mensaje: mensaje || "Demasiadas renovaciones de sesión seguidas. Espera unos minutos." };
+  }
   return { ok: false, code: (await codigoDeError(respuesta)) || "SESION_EXPIRADA" };
 }
 
@@ -173,6 +184,7 @@ async function manejar401(path, code, puedeReintentar) {
     if (renovacion.code === "SIN_CONEXION") {
       throw new ApiError("SIN_CONEXION", "No se pudo conectar con el servidor. Revisa tu conexión.", 0);
     }
+    if (renovacion.code === "DEMASIADOS_INTENTOS") throw new ApiError("DEMASIADOS_INTENTOS", renovacion.mensaje, 429);
     // El refresh dice el motivo real (inactividad, 12 h, revocada…);
     // NO_AUTENTICADO = no había refresh token (abrir la app sin sesión).
     if (renovacion.code !== "NO_AUTENTICADO" || path !== "/auth/me") {

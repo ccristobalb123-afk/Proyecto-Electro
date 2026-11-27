@@ -16,7 +16,9 @@ const MENSAJE_POR_CODIGO = {
 };
 
 export default function EstadoError({ error, onReintentar, mensaje }) {
-  const texto = mensaje || MENSAJE_POR_CODIGO[error?.code] || "Ocurrió un problema al cargar la información.";
+  // Un límite de intentos (429) trae su propio texto con cuánto esperar.
+  const texto =
+    (error?.code === "DEMASIADOS_INTENTOS" && error.message) || mensaje || MENSAJE_POR_CODIGO[error?.code] || "Ocurrió un problema al cargar la información.";
 
   // Estilos con Tailwind (ver docs/tailwind.md).
   return (

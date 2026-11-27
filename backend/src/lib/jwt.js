@@ -80,3 +80,18 @@ export function firmarMfaPendingToken(usuarioId) {
 export function verificarMfaPendingToken(token) {
   return verificarConTipo(token, SECRETO_MFA_PENDING, "mfa_pending");
 }
+
+/**
+ * Id del usuario de un mfaToken con firma válida, aunque ya haya vencido
+ * (null si no es nuestro). Solo para el límite de intentos de MFA por
+ * cuenta: así pedir un mfaToken nuevo no reinicia el contador, y nadie
+ * puede bloquear otra cuenta inventando un token.
+ */
+export function usuarioDeMfaPendingTokenAunqueVencido(token) {
+  if (typeof token !== "string" || !token) return null;
+  try {
+    return verificarConTipo(token, SECRETO_MFA_PENDING, "mfa_pending", { ignoreExpiration: true }).sub ?? null;
+  } catch {
+    return null;
+  }
+}

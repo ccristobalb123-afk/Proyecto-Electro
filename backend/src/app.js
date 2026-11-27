@@ -19,6 +19,7 @@ import catalogoDetraccionRoutes from "./routes/catalogoDetraccion.routes.js";
 import uploadsRoutes from "./routes/uploads.routes.js";
 import notificacionesRoutes from "./routes/notificaciones.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
+import erroresClienteRoutes from "./routes/erroresCliente.routes.js";
 import { manejadorDeErrores } from "./lib/errors.js";
 import { cabecerasDeSeguridad, permissionsPolicy, auditoria, PROXY_DE_CONFIANZA } from "./lib/seguridad.js";
 
@@ -74,6 +75,8 @@ app.use("/api/catalogo-detraccion", catalogoDetraccionRoutes);
 app.use("/api/uploads", uploadsRoutes);
 app.use("/api/notificaciones", notificacionesRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+// Errores de pantalla del navegador (error boundary), con o sin sesión.
+app.use("/api/errores-cliente", erroresClienteRoutes);
 
 // Cualquier otra ruta de la API: 404 en JSON (antes respondía la página
 // HTML de error de Express, que además delataba el framework).

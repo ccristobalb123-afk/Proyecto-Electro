@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Modal, Timeline } from "../shared/Modal";
 import Lightbox from "../shared/Lightbox";
 import Loading from "../shared/Loading";
+import EstadoError from "../shared/EstadoError";
 import { IconTruck, IconUser } from "../icons/Icons";
 import { MENSAJE_VACIO } from "../shared/clasesModal";
 
@@ -50,7 +51,7 @@ function HistorialAsignaciones({ asignaciones }) {
   );
 }
 
-export default function ModalHistorialOperaciones({ open, seleccionado, cargando, items, asignaciones, onClose }) {
+export default function ModalHistorialOperaciones({ open, seleccionado, cargando, error, onReintentar, items, asignaciones, onClose }) {
   // Foto ampliada (inspecciones y cambios de fotos de un equipo).
   const [foto, setFoto] = useState(null);
   return (
@@ -62,6 +63,8 @@ export default function ModalHistorialOperaciones({ open, seleccionado, cargando
     >
       {cargando ? (
         <Loading texto="Cargando historial…" />
+      ) : error ? (
+        <EstadoError error={error} onReintentar={onReintentar} mensaje="No se pudo cargar la hoja de vida." />
       ) : (
         <>
           {asignaciones && (

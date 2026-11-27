@@ -149,7 +149,16 @@ export async function verificarMfa(mfaToken, codigo) {
 // Responde siempre igual exista o no el correo — si no, cualquiera
 // podría usar este endpoint para averiguar qué correos están
 // registrados en el sistema (enumeración de usuarios).
+// Todo el trabajo (buscar el correo, guardar el token, mandar el correo)
+// va en segundo plano y la respuesta sale enseguida: antes se esperaba la
+// búsqueda y el guardado del token, y "el correo existe" tardaba unos
+// milisegundos más que "no existe" (medible repitiendo).
 export async function solicitarRecuperacion(correo) {
+  prepararRecuperacion(correo).catch((err) => console.error("No se pudo preparar la recuperación de contraseña:", err.message));
+  return { ok: true };
+}
+
+async function prepararRecuperacion(correo) {
   const usuario = await buscarPorCorreo(correo);
   if (usuario) {
     const tokenCrudo = crypto.randomBytes(32).toString("hex");
@@ -169,7 +178,6 @@ export async function solicitarRecuperacion(correo) {
       console.error("No se pudo enviar el correo de recuperación:", err.message)
     );
   }
-  return { ok: true };
 }
 
 export async function restablecerPassword(tokenCrudo, passwordNueva) {
