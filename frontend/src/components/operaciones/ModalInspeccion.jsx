@@ -3,6 +3,7 @@ import { BotonCarga } from "../shared/Carga";
 import { Modal, ModalActions, AvisoVencimiento } from "../shared/Modal";
 import { IconEye, IconAlertCircle } from "../icons/Icons";
 import FotosEquipo from "./FotosEquipo";
+import CampoVencimiento from "./CampoVencimiento";
 import { fotosQueFaltan } from "./camposEquipo";
 import { AYUDA, CAMPO, ERROR_CAMPO, FILA, RECUADRO, RECUADRO_TEXTO, RECUADRO_TITULO, TITULO_CAMPO } from "../shared/clasesModal";
 
@@ -20,7 +21,7 @@ const AVISO_VENCIDO = {
  * vencido (contexto). Siempre interna, con las 2 fotos del equipo: cada
  * una se mantiene o se cambia, y no se guarda con menos de 2.
  */
-export default function ModalInspeccion({ open, equipo, contexto, fInspeccion, setFInspeccion, onClose, onSubmit, guardando, errorServidor }) {
+export default function ModalInspeccion({ open, equipo, contexto, fInspeccion, setFInspeccion, vigenciaMeses = null, onClose, onSubmit, guardando, errorServidor }) {
   const [procesandoFoto, setProcesandoFoto] = useState(false);
   const faltan = fotosQueFaltan(fInspeccion.fotos);
   const liberar = contexto === "disponible" && !!equipo?.responsable;
@@ -71,12 +72,15 @@ export default function ModalInspeccion({ open, equipo, contexto, fInspeccion, s
               <input type="date" value={fInspeccion.fechaInspeccion} onChange={(e) => setFInspeccion({ ...fInspeccion, fechaInspeccion: e.target.value })} />
             </label>
           </div>
-          <div className={CAMPO}>
-            <label>
-              Fecha de vencimiento
-              <input type="date" value={fInspeccion.fechaVencimiento} onChange={(e) => setFInspeccion({ ...fInspeccion, fechaVencimiento: e.target.value })} />
-            </label>
-          </div>
+          {/* Aprobado con vigencia en el tipo: se calcula (inspección + N
+              meses) y se puede corregir a mano. Observado o rechazado: a
+              mano, como siempre. */}
+          <CampoVencimiento
+            valores={fInspeccion}
+            vigenciaMeses={fInspeccion.resultado === "aprobado" ? vigenciaMeses : null}
+            requerido={false}
+            onChange={(patch) => setFInspeccion({ ...fInspeccion, ...patch })}
+          />
         </div>
 
         <AvisoVencimiento

@@ -10,6 +10,7 @@ import { useModal } from "./useModal";
 import { useToast } from "../context/ToastContext";
 import { useConfirm } from "../context/ConfirmContext";
 import { valoresEquipoVacios, valoresParaEnviar, hoyEnPeru, fotosIniciales, fotosQueFaltan } from "../components/operaciones/camposEquipo";
+import { textoDia, textoMeses, vencimientoEfectivo } from "../utils/vigenciaInspeccion";
 
 const normalizar = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
@@ -25,7 +26,10 @@ function formVehiculoVacio() {
 // Siempre interna (ya no se elige el tipo); las fotos arrancan en
 // "mantener las actuales".
 function formInspeccionVacio(eq) {
-  return { fechaInspeccion: "", fechaVencimiento: "", diasAnticipacion: eq?.diasAnticipacionInspeccion ?? 15, resultado: "aprobado", fotos: fotosIniciales(eq?.fotos) };
+  return {
+    fechaInspeccion: "", fechaVencimiento: "", vencimientoManual: false, vencimientoBase: "",
+    diasAnticipacion: eq?.diasAnticipacionInspeccion ?? 15, resultado: "aprobado", fotos: fotosIniciales(eq?.fotos),
+  };
 }
 
 // Toda la lógica de negocio de la página Operaciones — antes vivía
@@ -64,6 +68,8 @@ export function useOperacionesManager() {
   // el backend, en su orden. Se recargan al crear o corregir uno desde
   // "Tipos de equipo".
   const [tipos, setTipos] = useState([]);
+  // Meses de vigencia de inspección del tipo (null = sin vigencia).
+  const vigenciaDe = (nombreTipo) => tipos.find((t) => t.nombre === nombreTipo)?.vigenciaMeses ?? null;
   const recargarTipos = () => equiposService.listarCategorias().then(setTipos).catch(() => setTipos([]));
   useEffect(() => {
     recargarTipos();
@@ -216,7 +222,9 @@ export function useOperacionesManager() {
           categoria: fEquipo.categoria,
           empresa: fEquipo.empresa,
           fotos: fEquipo.fotos,
-          ...valoresParaEnviar(fEquipo.valores, tipo.campos),
+          // Con vigencia en el tipo y sin corrección a mano, el vencimiento
+          // no se envía: lo calcula el backend (inspección + N meses).
+          ...valoresParaEnviar(fEquipo.valores, tipo.campos, { calcularVencimiento: !!tipo.vigenciaMeses && !fEquipo.valores.vencimientoManual }),
         });
         setEquipos((prev) => [nuevo, ...prev]);
         modalNuevo.cerrar();
@@ -278,7 +286,13 @@ export function useOperacionesManager() {
     e.preventDefault();
     setErrorAccion("");
     // Aprobado deja el equipo en uso: no con un vencimiento que ya pasó.
-    const { fechaInspeccion, fechaVencimiento, resultado } = fInspeccion;
+    // Aprobado con vigencia en el tipo: el vencimiento es el calculado
+    // (inspección + N meses) salvo que se haya corregido a mano.
+    const eqInspeccion = modalInspeccion.dato;
+    const vigencia = vigenciaDe(eqInspeccion?.categoria);
+    const calcular = fInspeccion.resultado === "aprobado" && !!vigencia && !fInspeccion.vencimientoManual;
+    const { fechaInspeccion, resultado } = fInspeccion;
+    const fechaVencimiento = fInspeccion.resultado === "aprobado" ? vencimientoEfectivo(fInspeccion, vigencia) : fInspeccion.fechaVencimiento;
     const faltan = fotosQueFaltan(fInspeccion.fotos);
     if (faltan) {
       setErrorAccion(`El equipo debe quedar con 2 fotos: falta${faltan === 1 ? " 1" : "n 2"}. Agrégala${faltan === 1 ? "" : "s"} con "Tomar foto" o "Elegir archivo".`);
@@ -292,8 +306,16 @@ export function useOperacionesManager() {
       setErrorAccion("La fecha de vencimiento no puede ser anterior a la fecha de inspección.");
       return;
     }
+    if (resultado === "aprobado" && fInspeccion.vencimientoManual && vigencia && fechaVencimiento <= fechaInspeccion) {
+      setErrorAccion("La fecha de vencimiento corregida a mano tiene que ser posterior a la fecha de inspección.");
+      return;
+    }
     if (resultado === "aprobado" && fechaVencimiento < hoyEnPeru()) {
-      setErrorAccion("La fecha de vencimiento ya pasó: con la inspección aprobada el equipo seguiría vencido. Ingresa una fecha de vencimiento de hoy en adelante.");
+      setErrorAccion(
+        calcular
+          ? `Con la vigencia de ${textoMeses(vigencia)} del tipo, el vencimiento calculado (${textoDia(fechaVencimiento)}) ya pasó: revisa la fecha de inspección.`
+          : "La fecha de vencimiento ya pasó: con la inspección aprobada el equipo seguiría vencido. Ingresa una fecha de vencimiento de hoy en adelante."
+      );
       return;
     }
     await acciones.ejecutar("modal", async () => {
@@ -303,7 +325,13 @@ export function useOperacionesManager() {
         // llamadas separadas del lado del frontend, con el riesgo de quedar
         // desincronizadas si la segunda fallaba).
         const eq = modalInspeccion.dato;
-        const actualizado = await equiposService.registrarInspeccion(eq.id, { ...fInspeccion, dejarDisponible: contextoInspeccion === "disponible" });
+        const { vencimientoManual: _m, vencimientoBase: _b, ...datosInspeccion } = fInspeccion;
+        const actualizado = await equiposService.registrarInspeccion(eq.id, {
+          ...datosInspeccion,
+          // Calculado: no se envía, lo calcula el backend.
+          fechaVencimiento: calcular ? null : fechaVencimiento,
+          dejarDisponible: contextoInspeccion === "disponible",
+        });
         setEquipos((prev) => prev.map((x) => (x.id === actualizado.id ? actualizado : x)));
         modalInspeccion.cerrar();
         mostrarToast(
@@ -516,6 +544,8 @@ export function useOperacionesManager() {
         fechaInspeccion: eq.ultInspeccionIso || "",
         fechaVencimiento: eq.proxInspeccionIso || "",
         diasAnticipacion: eq.diasAnticipacionInspeccion ?? 15,
+        vencimientoManual: !!eq.vencimientoManual,
+        vencimientoBase: "",
       },
     });
     setErrorEditarEquipo("");
@@ -680,7 +710,7 @@ export function useOperacionesManager() {
     filtroDestinatario, setFiltroDestinatario,
     busqueda, setBusqueda,
     openNuevo,
-    tipos, recargarTipos,
+    tipos, recargarTipos, vigenciaDe,
 
     // Asignaciones
     asignacionesFiltradas, cargandoAsignaciones, errorAsignaciones, recargarAsignaciones, hayFiltrosAsignaciones,

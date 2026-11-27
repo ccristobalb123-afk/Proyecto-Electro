@@ -298,6 +298,13 @@ model CategoriaEquipo {
   activo                Boolean          @default(true)
   // Posición en listas y formularios (los 9 iniciales primero).
   orden                 Int              @default(0)
+  // Vigencia de la inspección en meses (1 a 60, CHECK en la base): la
+  // fecha de vencimiento de un equipo nuevo o de una inspección aprobada
+  // se calcula como inspección + N meses (lib/vigenciaInspeccion.js).
+  // NULL = sin vigencia: el vencimiento se escribe a mano, como antes.
+  // La edita solo un SuperAdmin (Administración > Vigencias de
+  // inspección); cambiarla no toca los equipos existentes.
+  vigenciaMeses         Int?             @map("vigencia_meses")
 
   equipos Equipo[]
 
@@ -350,6 +357,10 @@ model Equipo {
   // Días antes de la próxima inspección en que se avisa (el valor del
   // modal de inspección). 15 para los equipos que ya existían.
   diasAnticipacionInspeccion Int       @default(15) @map("dias_anticipacion_inspeccion")
+  // true: la fecha de vencimiento (proxima_inspeccion) la escribió el
+  // usuario, no salió de la vigencia del tipo (o el tipo no tenía
+  // vigencia). Los equipos anteriores a la vigencia quedaron en true.
+  vencimientoManual          Boolean   @default(false) @map("vencimiento_manual")
   creadoEn                   DateTime  @default(now()) @map("creado_en")
 
   historial    HistorialEquipo[]

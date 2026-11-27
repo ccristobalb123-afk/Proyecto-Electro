@@ -262,6 +262,7 @@ function Operaciones() {
         contexto={o.contextoInspeccion}
         fInspeccion={o.fInspeccion}
         setFInspeccion={o.setFInspeccion}
+        vigenciaMeses={o.vigenciaDe(o.modalInspeccion.dato?.categoria)}
         onClose={o.modalInspeccion.cerrar}
         onSubmit={o.handleGuardarInspeccion}
         guardando={o.guardando}

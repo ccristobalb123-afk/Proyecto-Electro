@@ -7,6 +7,7 @@ import { camposDelTipo, ETIQUETAS_CAMPO, admiteRegistro, campoIdentificador, des
 import { ENUM_A_TIPO } from "./vehiculos.service.js";
 import { fotosDeRegistro, resolverFotos, guardarFotos, textoFotosCambiadas, decodificarFoto, hashFoto, versionesDeFotos } from "../lib/fotosEquipo.js";
 import { obtenerMiniatura } from "../lib/miniaturas.js";
+import { resolverVencimiento } from "../lib/vigenciaInspeccion.js";
 
 // Todas las columnas del equipo MENOS `fotos` (las 2 fotos en base64,
 // ~700 KB por equipo): leerla en cada listado costaba ~0,5 s con 33
@@ -194,6 +195,8 @@ function serializar(equipo, desde = new Map()) {
     ultInspeccionIso: isoDia(equipo.ultimaInspeccion),
     proxInspeccionIso: isoDia(equipo.proximaInspeccion),
     diasAnticipacionInspeccion: equipo.diasAnticipacionInspeccion,
+    // true: el vencimiento lo escribió el usuario (no salió de la vigencia del tipo).
+    vencimientoManual: equipo.vencimientoManual,
   };
 }
 
@@ -214,8 +217,15 @@ const fechaValida = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)
  * Arma los datos a guardar según el tipo de la categoría: exige los
  * campos que el tipo pide y deja en NULL los que no le corresponden
  * (aunque lleguen en el pedido). Lanza 400 con un mensaje claro.
+ *
+ * Fecha de vencimiento: si el tipo tiene vigencia es opcional y, si no
+ * llega, se calcula (inspección + N meses); si llega distinta del
+ * cálculo, se guarda como manual (ver resolverVencimiento). `anterior`
+ * (al editar): si las dos fechas quedan como estaban, se conserva su
+ * marca de manual y no se recalcula nada.
  */
-function datosSegunTipo(categoriaRow, body) {
+function datosSegunTipo(categoriaRow, body, anterior = null) {
+  const conVigencia = categoriaRow.vigenciaMeses != null;
   const campos = camposDelTipo(categoriaRow);
   const data = { codigo: null, marca: null, serial: null, pasos: null, talla: null, lote: null, fechaFabricacion: null };
   const faltan = [];
@@ -223,6 +233,7 @@ function datosSegunTipo(categoriaRow, body) {
 
   for (const campo of campos) {
     const valor = texto(body[campo]);
+    if (!valor && campo === "fechaVencimiento" && conVigencia) continue;
     if (!valor) {
       faltan.push(ETIQUETAS_CAMPO[campo]);
       continue;
@@ -243,11 +254,23 @@ function datosSegunTipo(categoriaRow, body) {
     throw validacionFallida(`Completa ${faltan.length === 1 ? "el campo" : "los campos"} obligatorio${faltan.length === 1 ? "" : "s"}: ${faltan.join(", ")}.`);
   }
 
-  // Fechas: el vencimiento no puede ser antes de la inspección, y la
-  // fabricación no puede ser futura (hoy en Perú). Se comparan como texto
-  // AAAA-MM-DD: sin horas ni zonas que corran el día.
-  if (data.fechaVencimiento < data.fechaInspeccion) {
-    throw validacionFallida("La fecha de vencimiento no puede ser anterior a la fecha de inspección.");
+  // Fechas: el vencimiento lo decide resolverVencimiento (calculado o
+  // manual, nunca antes de la inspección) y la fabricación no puede ser
+  // futura (hoy en Perú). Se comparan como texto AAAA-MM-DD: sin horas ni
+  // zonas que corran el día.
+  const sinCambios =
+    anterior && isoDia(anterior.ultimaInspeccion) === data.fechaInspeccion && isoDia(anterior.proximaInspeccion) === data.fechaVencimiento;
+  let vencimientoManual;
+  if (sinCambios) {
+    if (data.fechaVencimiento < data.fechaInspeccion) {
+      throw validacionFallida("La fecha de vencimiento no puede ser anterior a la fecha de inspección.");
+    }
+    vencimientoManual = anterior.vencimientoManual;
+  } else {
+    const r = resolverVencimiento({ fechaInspeccion: data.fechaInspeccion, fechaVencimiento: data.fechaVencimiento, vigenciaMeses: categoriaRow.vigenciaMeses });
+    if (r.error) throw validacionFallida(r.error);
+    data.fechaVencimiento = r.fechaVencimiento;
+    vencimientoManual = r.manual;
   }
   if (data.fechaFabricacion && data.fechaFabricacion > hoyEnPeru()) {
     throw validacionFallida("La fecha de fabricación no puede ser futura.");
@@ -259,6 +282,7 @@ function datosSegunTipo(categoriaRow, body) {
     fechaFabricacion: fechaFabricacion ? new Date(fechaFabricacion) : null,
     ultimaInspeccion: new Date(fechaInspeccion),
     proximaInspeccion: new Date(fechaVencimiento),
+    vencimientoManual,
   };
 }
 
@@ -424,7 +448,7 @@ export async function actualizarEquipo(equipoId, body, empresasPermitidas, usuar
 
   let data;
   if (camposDelTipo(categoriaRow)) {
-    data = datosSegunTipo(categoriaRow, body);
+    data = datosSegunTipo(categoriaRow, body, equipo);
   } else {
     // Categoría antigua: como antes (código obligatorio + campos libres).
     const codigo = typeof body.codigo === "string" ? body.codigo.trim().toUpperCase() : "";
@@ -852,17 +876,30 @@ export async function darDeBajaEquipo(equipoId, motivo, empresasPermitidas, usua
  * proxima_inspeccion) y un vencido vuelve a poder asignarse solo con una
  * fecha de vencimiento de hoy en adelante.
  */
-export async function registrarInspeccion(equipoId, { tipo = "interna", fechaInspeccion, fechaVencimiento, diasAnticipacion, resultado, fotos: fotosEntrada, dejarDisponible = false }, empresasPermitidas, usuarioId) {
-  await buscarEquipo(equipoId, empresasPermitidas);
+export async function registrarInspeccion(equipoId, { tipo = "interna", fechaInspeccion: fechaInspeccionEntrada, fechaVencimiento: fechaVencimientoEntrada, diasAnticipacion, resultado, fotos: fotosEntrada, dejarDisponible = false }, empresasPermitidas, usuarioId) {
+  const { categoria } = await buscarEquipo(equipoId, empresasPermitidas);
   if (tipo !== "interna") throw validacionFallida("Las inspecciones externas ya no se registran: toda inspección nueva es interna, con fotos.");
-  if (fechaVencimiento.slice(0, 10) < fechaInspeccion.slice(0, 10)) {
-    throw validacionFallida("La fecha de vencimiento no puede ser anterior a la fecha de inspección.");
-  }
   const aprobado = resultado === "aprobado";
+  // Aprobada y con vigencia en el tipo: el vencimiento se calcula si no
+  // llega (o se guarda como manual si llega distinto). Observada o
+  // rechazada, o tipo sin vigencia: se escribe a mano, como siempre.
+  const fechaInspeccion = String(fechaInspeccionEntrada).slice(0, 10);
+  const r = resolverVencimiento({
+    fechaInspeccion,
+    fechaVencimiento: fechaVencimientoEntrada ? String(fechaVencimientoEntrada).slice(0, 10) : null,
+    vigenciaMeses: aprobado ? categoria.vigenciaMeses : null,
+  });
+  if (r.error) throw validacionFallida(r.error);
+  const fechaVencimiento = r.fechaVencimiento;
   // Aprobado deja el equipo en uso (Disponible o asignado): no con una
   // fecha de vencimiento que ya pasó.
-  if (aprobado && vencidoPorFecha(new Date(fechaVencimiento.slice(0, 10)))) {
-    throw conflicto("La fecha de vencimiento ya pasó: con la inspección aprobada el equipo seguiría vencido. Ingresa una fecha de vencimiento de hoy en adelante.", "EQUIPO_VENCIDO");
+  if (aprobado && vencidoPorFecha(new Date(fechaVencimiento))) {
+    throw conflicto(
+      r.manual
+        ? "La fecha de vencimiento ya pasó: con la inspección aprobada el equipo seguiría vencido. Ingresa una fecha de vencimiento de hoy en adelante."
+        : `Con la vigencia de ${categoria.vigenciaMeses} ${categoria.vigenciaMeses === 1 ? "mes" : "meses"} del tipo, el vencimiento calculado (${formatearFechaDia(new Date(fechaVencimiento))}) ya pasó: revisa la fecha de inspección.`,
+      "EQUIPO_VENCIDO"
+    );
   }
   const etiquetaResultado = { aprobado: "Aprobado", observado: "Observado", rechazado: "Rechazado" }[resultado];
 
@@ -883,6 +920,7 @@ export async function registrarInspeccion(equipoId, { tipo = "interna", fechaIns
         ...(sigueAsignado ? {} : SIN_DESTINATARIO),
         ultimaInspeccion: new Date(fechaInspeccion),
         proximaInspeccion: new Date(fechaVencimiento),
+        vencimientoManual: r.manual,
         // Aprobada: sale de Mantenimiento; el comentario ya no aplica (antes
         // quedaba guardado y oculto). Observada o rechazada: se conserva.
         ...(aprobado ? { comentarioMantenimiento: null } : {}),
@@ -898,7 +936,7 @@ export async function registrarInspeccion(equipoId, { tipo = "interna", fechaIns
     const idsReemplazadas = await guardarFotos(tx, equipoId, reemplazadas);
     const partes = [
       `Inspección interna — ${etiquetaResultado}`,
-      ...(aprobado && estabaVencido ? [`fechas renovadas, vence ${formatearFechaDia(new Date(fechaVencimiento.slice(0, 10)))}`] : []),
+      ...(aprobado && estabaVencido ? [`fechas renovadas, vence ${formatearFechaDia(new Date(fechaVencimiento))}`] : []),
       ...(cambiadas.length ? [textoFotosCambiadas(cambiadas)] : []),
     ];
     await tx.historialEquipo.create({

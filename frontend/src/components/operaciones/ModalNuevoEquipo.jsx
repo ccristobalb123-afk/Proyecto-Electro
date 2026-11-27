@@ -40,6 +40,7 @@ export default function ModalNuevoEquipo({ open, onClose, fEquipo, setFEquipo, o
           <CamposEquipo
             campos={tipo.campos}
             valores={fEquipo.valores}
+            vigenciaMeses={tipo.vigenciaMeses}
             onChange={(valores) => setFEquipo((f) => ({ ...f, valores }))}
           />
         )}

@@ -24,6 +24,18 @@ export const actualizarTipoEquipoSchema = z.object({
   activo: z.boolean().optional(),
 });
 
+// Vigencia de inspección del tipo: meses enteros de 1 a 60, o null (sin vigencia).
+export const vigenciaInspeccionSchema = z.object({
+  vigenciaMeses: z.union([
+    z
+      .number({ invalid_type_error: "La vigencia debe ser un número de meses." })
+      .int("La vigencia debe ser un número entero de meses.")
+      .min(1, "La vigencia debe estar entre 1 y 60 meses.")
+      .max(60, "La vigencia debe estar entre 1 y 60 meses."),
+    z.null(),
+  ]),
+});
+
 // ---- Equipos ----
 export const listarEquiposQuerySchema = z.object({
   empresa: empresaSchema.optional(),
@@ -120,7 +132,10 @@ export const registrarInspeccionSchema = z.object({
   // Al aprobar, liberar la asignación (se llegó eligiendo "Disponible").
   dejarDisponible: z.boolean().optional(),
   fechaInspeccion: z.string().refine((v) => !isNaN(Date.parse(v)), "Fecha inválida."),
-  fechaVencimiento: z.string().refine((v) => !isNaN(Date.parse(v)), "Fecha inválida."),
+  // Opcional: con resultado Aprobado y vigencia en el tipo, si no llega
+  // se calcula (inspección + N meses). En los demás casos el servicio la
+  // exige, como antes.
+  fechaVencimiento: z.union([z.string().refine((v) => v === "" || !isNaN(Date.parse(v)), "Fecha inválida."), z.null()]).optional(),
   // Días antes de la próxima inspección para avisar. Si no llega, el
   // equipo conserva el que tenía (15 por defecto).
   diasAnticipacion: z

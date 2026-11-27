@@ -20,3 +20,11 @@ export const patchTipo = asyncHandler(async (req, res) => {
 export const deleteTipo = asyncHandler(async (req, res) => {
   res.json(await categoriasService.eliminarTipo(Number(req.params.id), req.usuario));
 });
+
+export const getVigencias = asyncHandler(async (req, res) => {
+  res.json(await categoriasService.listarVigencias());
+});
+
+export const patchVigencia = asyncHandler(async (req, res) => {
+  res.json(await categoriasService.actualizarVigencia(Number(req.params.id), req.body.vigenciaMeses, req.usuario));
+});

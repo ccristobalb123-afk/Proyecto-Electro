@@ -38,7 +38,15 @@ export default function ModalEditarEquipo({ open, onClose, equipo, fEquipo, setF
         </div>
 
         {tipo && !tipo.antigua && (
-          <CamposEquipo campos={tipo.campos} valores={fEquipo.valores} onChange={(valores) => setFEquipo((f) => ({ ...f, valores }))} />
+          <CamposEquipo
+            campos={tipo.campos}
+            valores={fEquipo.valores}
+            vigenciaMeses={tipo.vigenciaMeses}
+            modoVencimiento="proponer"
+            categoria={fEquipo.categoria}
+            original={equipo ? { fechaInspeccion: equipo.ultInspeccionIso || "", categoria: equipo.categoria, manual: !!equipo.vencimientoManual } : null}
+            onChange={(valores) => setFEquipo((f) => ({ ...f, valores }))}
+          />
         )}
 
         {tipo?.antigua && (

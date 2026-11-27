@@ -3,6 +3,7 @@ import { ApiError, validacionFallida, conflicto } from "../lib/errors.js";
 import { registrarEventoAuditoria } from "../lib/seguridad.js";
 import { CAMPOS_OPCIONALES, camposDelTipo, campoIdentificador, destinoApi, esHeredada, admiteRegistro } from "../lib/tiposEquipo.js";
 import { COLUMNAS_SIN_FOTOS } from "./equipos.service.js";
+import { esVigenciaValida } from "../lib/vigenciaInspeccion.js";
 
 const ORDEN = [{ orden: "asc" }, { id: "asc" }];
 const noExiste = () => new ApiError(404, "NO_ENCONTRADO", "El tipo de equipo no existe.");
@@ -25,6 +26,8 @@ function serializar(c, conteo) {
     camposRequeridos: c.camposRequeridos || [],
     campos: camposDelTipo(c) || ["codigo"],
     identificador: campoIdentificador(c),
+    // Meses de vigencia de la inspección (null = sin vigencia).
+    vigenciaMeses: c.vigenciaMeses ?? null,
     ...(esHeredada(c) ? { antigua: true, camposLibres: c.campos } : {}),
     ...(conteo ? { equipos: conteo.equipos, asignados: conteo.asignados } : {}),
   };
@@ -258,3 +261,43 @@ export async function eliminarTipo(id, usuario) {
   return { ok: true };
 }
 
+
+// ---- Vigencias de inspección (Administración, solo SuperAdmin) ----
+
+/** Todos los tipos con su vigencia y cuántos equipos tienen. */
+export async function listarVigencias() {
+  const categorias = await db.categoriaEquipo.findMany({ include: { _count: { select: { equipos: true } } }, orderBy: ORDEN });
+  return categorias.map((c) => ({
+    id: c.id,
+    nombre: c.nombre,
+    activo: c.activo,
+    ...(esHeredada(c) ? { antigua: true } : {}),
+    vigenciaMeses: c.vigenciaMeses ?? null,
+    equipos: c._count.equipos,
+  }));
+}
+
+/**
+ * Solo SuperAdmin (lo exige la ruta). Cambia la vigencia (1 a 60 meses,
+ * o null = sin vigencia) y nada más: los equipos existentes conservan
+ * sus fechas; la vigencia nueva se aplica a los registros que se hagan
+ * desde ahora (altas e inspecciones aprobadas).
+ */
+export async function actualizarVigencia(id, vigenciaMeses, usuario) {
+  if (!Number.isInteger(id)) throw noExiste();
+  if (vigenciaMeses !== null && !esVigenciaValida(vigenciaMeses)) throw validacionFallida("La vigencia debe estar entre 1 y 60 meses.");
+  const actual = await db.categoriaEquipo.findUnique({ where: { id } });
+  if (!actual) throw noExiste();
+  const antes = actual.vigenciaMeses ?? null;
+  if (antes !== vigenciaMeses) {
+    await db.categoriaEquipo.update({ where: { id }, data: { vigenciaMeses } });
+    registrarEventoAuditoria({
+      evento: "vigencia_inspeccion_modificada",
+      usuarioId: usuario.id,
+      usuario: usuario.usuario,
+      tipoEquipo: { id, nombre: actual.nombre },
+      cambios: { vigenciaMeses: { antes, despues: vigenciaMeses } },
+    });
+  }
+  return (await listarVigencias()).find((c) => c.id === id);
+}

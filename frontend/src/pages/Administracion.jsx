@@ -2,6 +2,8 @@ import { useState } from "react";
 import { AppShell } from "../components/layout/AppShell";
 import { Modal, ModalActions } from "../components/shared/Modal";
 import ModalPasswordGenerada from "../components/administracion/ModalPasswordGenerada";
+import VigenciasInspeccion from "../components/administracion/VigenciasInspeccion";
+import { PESTANAS, PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL } from "../components/shared/clasesPestanas";
 import { IconPlus, IconTrash } from "../components/icons/Icons";
 import * as usuariosService from "../services/usuariosService";
 import { MODULOS_DISPONIBLES } from "../services/rolesService";
@@ -89,6 +91,11 @@ export default function Administracion() {
   const guardando = acciones.ocupado("modal");
   const [errorReset, setErrorReset] = useState("");
   const { usuario: usuarioActual } = useAuth();
+  // "Vigencias de inspección" solo la ve el SuperAdmin (el backend también
+  // la protege: 403 para cualquier otro usuario).
+  const esSuperAdmin = !!usuarioActual?.esSuperAdmin;
+  const [pestana, setPestana] = useState("usuarios");
+  const verVigencias = esSuperAdmin && pestana === "vigencias";
   const [busqueda, setBusqueda] = useState("");
   const busquedaDebounced = useDebounce(busqueda, 400);
 
@@ -308,94 +315,131 @@ export default function Administracion() {
     <AppShell
       title="Administración"
       topbarExtra={
-        <button className="btn-primary" onClick={abrirNuevo} type="button">
-          <IconPlus width={15} height={15} />
-          <span className="topbar-accion-texto">Nuevo usuario</span>
-        </button>
+        verVigencias ? null : (
+          <button className="btn-primary" onClick={abrirNuevo} type="button">
+            <IconPlus width={15} height={15} />
+            <span className="topbar-accion-texto">Nuevo usuario</span>
+          </button>
+        )
       }
     >
-      <div className="filters">
-        <div className="search">
-          <label htmlFor="buscar-usuarios" className="sr-only">Buscar nombre o correo</label>
-          <input id="buscar-usuarios" type="search" placeholder="Buscar nombre o correo..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-        </div>
-      </div>
-
-      {cargando ? (
-        <Loading texto="Cargando usuarios…" />
-      ) : error ? (
-        <EstadoError error={error} onReintentar={reload} />
-      ) : usuariosFiltrados.length === 0 ? (
-        <EstadoVacio
-          titulo={busqueda ? "No hay usuarios que coincidan con la búsqueda" : "No hay usuarios registrados todavía"}
-          descripcion={busqueda ? "Prueba con otro término." : undefined}
-          accionLabel={busqueda ? undefined : "Nuevo usuario"}
-          onAccion={abrirNuevo}
-        />
-      ) : (
-        <div className={GRILLA}>
-          {usuariosFiltrados.map((u) => (
-            <div className={`${TARJETA} ${!u.activo ? TARJETA_INACTIVA : ""}`} key={u.id}>
-              <div className={TARJETA_ARRIBA}>
-                <div className={AVATAR}>{iniciales(u.nombre)}</div>
-                <div className={INFO}>
-                  <div className={NOMBRE}>{u.nombre}</div>
-                  <div className={CORREO}>@{u.usuario} · {u.correo}</div>
-                </div>
-                {u.esSuperAdmin && <span className={MARCA_SUPERADMIN}>SuperAdmin</span>}
-              </div>
-
-              <div className={CUERPO}>
-                <span className={ETIQUETA}>Acceso a</span>
-                <div className={EMPRESAS}>
-                  {u.empresas.map((e) => (
-                    <span key={e} className={`co-badge ${e}`}>{e === "corevex" ? "Corevex" : "Electro"}</span>
-                  ))}
-                </div>
-                <div className={MODULOS}>
-                  {u.modulos.map((m) => (
-                    <span key={m} className={PILDORA}>{nombreModulo(m)}</span>
-                  ))}
-                </div>
-                {!u.activo && <span className={INACTIVO}>Acceso desactivado</span>}
-              </div>
-
-              <div className={PIE}>
-                {puedeRestablecer(u) && (
-                  <button className="btn-outline-sm" type="button" onClick={() => { setErrorReset(""); modalReset.abrir(u); }}>
-                    Restablecer contraseña
-                  </button>
-                )}
-                {puedeEditar(u) && (
-                  <button className="btn-outline-sm" type="button" onClick={() => abrirEditar(u)}>Editar</button>
-                )}
-                {usuarioActual?.esSuperAdmin && u.id !== usuarioActual.id && (
-                  <button className="btn-outline-sm" type="button" onClick={() => handleCerrarSesiones(u)}>
-                    Cerrar sesiones
-                  </button>
-                )}
-                {puedeGestionar(u) && (
-                  <>
-                    <button className="btn-outline-sm" type="button" onClick={() => handleCambiarEstado(u)}>
-                      {u.activo ? "Desactivar" : "Reactivar"}
-                    </button>
-                    <button
-                      className="icon-btn icon-btn--peligro"
-                      type="button"
-                      title="Eliminar usuario"
-                      aria-label={`Eliminar a ${u.nombre}`}
-                      onClick={() => handleEliminar(u)}
-                    >
-                      <IconTrash />
-                    </button>
-                  </>
-                )}
-                {usuarioActual?.id === u.id && <span className={TU_CUENTA}>Tu cuenta</span>}
-              </div>
-            </div>
-          ))}
+      {esSuperAdmin && (
+        <div className={PESTANAS} role="tablist" aria-label="Usuarios o vigencias de inspección">
+          <button
+            id="tab-usuarios"
+            role="tab"
+            type="button"
+            aria-selected={!verVigencias}
+            aria-controls="panel-administracion"
+            className={`${PESTANA} ${!verVigencias ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
+            onClick={() => setPestana("usuarios")}
+          >
+            Usuarios
+          </button>
+          <button
+            id="tab-vigencias"
+            role="tab"
+            type="button"
+            aria-selected={verVigencias}
+            aria-controls="panel-administracion"
+            className={`${PESTANA} ${verVigencias ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
+            onClick={() => setPestana("vigencias")}
+          >
+            Vigencias de inspección
+          </button>
         </div>
       )}
+
+      <div id="panel-administracion" role={esSuperAdmin ? "tabpanel" : undefined} aria-labelledby={esSuperAdmin ? (verVigencias ? "tab-vigencias" : "tab-usuarios") : undefined}>
+        {verVigencias ? (
+          <VigenciasInspeccion />
+        ) : (
+        <>
+          <div className="filters">
+            <div className="search">
+              <label htmlFor="buscar-usuarios" className="sr-only">Buscar nombre o correo</label>
+              <input id="buscar-usuarios" type="search" placeholder="Buscar nombre o correo..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            </div>
+          </div>
+
+          {cargando ? (
+            <Loading texto="Cargando usuarios…" />
+          ) : error ? (
+            <EstadoError error={error} onReintentar={reload} />
+          ) : usuariosFiltrados.length === 0 ? (
+            <EstadoVacio
+              titulo={busqueda ? "No hay usuarios que coincidan con la búsqueda" : "No hay usuarios registrados todavía"}
+              descripcion={busqueda ? "Prueba con otro término." : undefined}
+              accionLabel={busqueda ? undefined : "Nuevo usuario"}
+              onAccion={abrirNuevo}
+            />
+          ) : (
+            <div className={GRILLA}>
+              {usuariosFiltrados.map((u) => (
+                <div className={`${TARJETA} ${!u.activo ? TARJETA_INACTIVA : ""}`} key={u.id}>
+                  <div className={TARJETA_ARRIBA}>
+                    <div className={AVATAR}>{iniciales(u.nombre)}</div>
+                    <div className={INFO}>
+                      <div className={NOMBRE}>{u.nombre}</div>
+                      <div className={CORREO}>@{u.usuario} · {u.correo}</div>
+                    </div>
+                    {u.esSuperAdmin && <span className={MARCA_SUPERADMIN}>SuperAdmin</span>}
+                  </div>
+
+                  <div className={CUERPO}>
+                    <span className={ETIQUETA}>Acceso a</span>
+                    <div className={EMPRESAS}>
+                      {u.empresas.map((e) => (
+                        <span key={e} className={`co-badge ${e}`}>{e === "corevex" ? "Corevex" : "Electro"}</span>
+                      ))}
+                    </div>
+                    <div className={MODULOS}>
+                      {u.modulos.map((m) => (
+                        <span key={m} className={PILDORA}>{nombreModulo(m)}</span>
+                      ))}
+                    </div>
+                    {!u.activo && <span className={INACTIVO}>Acceso desactivado</span>}
+                  </div>
+
+                  <div className={PIE}>
+                    {puedeRestablecer(u) && (
+                      <button className="btn-outline-sm" type="button" onClick={() => { setErrorReset(""); modalReset.abrir(u); }}>
+                        Restablecer contraseña
+                      </button>
+                    )}
+                    {puedeEditar(u) && (
+                      <button className="btn-outline-sm" type="button" onClick={() => abrirEditar(u)}>Editar</button>
+                    )}
+                    {usuarioActual?.esSuperAdmin && u.id !== usuarioActual.id && (
+                      <button className="btn-outline-sm" type="button" onClick={() => handleCerrarSesiones(u)}>
+                        Cerrar sesiones
+                      </button>
+                    )}
+                    {puedeGestionar(u) && (
+                      <>
+                        <button className="btn-outline-sm" type="button" onClick={() => handleCambiarEstado(u)}>
+                          {u.activo ? "Desactivar" : "Reactivar"}
+                        </button>
+                        <button
+                          className="icon-btn icon-btn--peligro"
+                          type="button"
+                          title="Eliminar usuario"
+                          aria-label={`Eliminar a ${u.nombre}`}
+                          onClick={() => handleEliminar(u)}
+                        >
+                          <IconTrash />
+                        </button>
+                      </>
+                    )}
+                    {usuarioActual?.id === u.id && <span className={TU_CUENTA}>Tu cuenta</span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+        )}
+      </div>
 
       {/* ===== Modal: Nuevo usuario ===== */}
       <Modal open={modalNuevo.abierto} ocupado={guardando} title="Nuevo usuario" subtitle="El usuario recibirá una contraseña temporal en su correo." onClose={modalNuevo.cerrar}>

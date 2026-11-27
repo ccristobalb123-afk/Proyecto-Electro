@@ -22,13 +22,24 @@ export function hoyEnPeru() {
 
 /** Formulario vacío con TODOS los campos posibles (los que no aplican se ignoran). */
 export function valoresEquipoVacios() {
-  return { codigo: "", marca: "", pasos: "", serial: "", talla: "", lote: "", fechaFabricacion: "", fechaInspeccion: "", fechaVencimiento: "", diasAnticipacion: 15 };
+  return {
+    codigo: "", marca: "", pasos: "", serial: "", talla: "", lote: "", fechaFabricacion: "", fechaInspeccion: "", fechaVencimiento: "", diasAnticipacion: 15,
+    // Ver CampoVencimiento: si la fecha calculada por la vigencia se corrigió a mano.
+    vencimientoManual: false, vencimientoBase: "",
+  };
 }
 
-/** Solo los campos del tipo elegido: lo que se oculta al cambiar de tipo no se envía. */
-export function valoresParaEnviar(valores, campos) {
+/**
+ * Solo los campos del tipo elegido: lo que se oculta al cambiar de tipo no
+ * se envía. `calcularVencimiento`: el tipo tiene vigencia y la fecha no se
+ * corrigió a mano → no se envía y la calcula el backend.
+ */
+export function valoresParaEnviar(valores, campos, { calcularVencimiento = false } = {}) {
   const datos = { diasAnticipacion: valores.diasAnticipacion };
-  for (const campo of campos) datos[campo] = valores[campo];
+  for (const campo of campos) {
+    if (campo === "fechaVencimiento" && calcularVencimiento) continue;
+    datos[campo] = valores[campo];
+  }
   return datos;
 }
 
