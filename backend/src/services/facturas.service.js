@@ -70,6 +70,14 @@ async function buscarEmpresa(slug, empresasPermitidas) {
   return empresa;
 }
 
+// Filtro de estado de los listados (Facturas y Facturas por pagar). Una
+// anulada no está pendiente, parcial ni pagada: sin pagos (no se puede
+// anular con pagos) caía en "pendiente" y salía en ese filtro. Sin filtro
+// de estado se siguen listando todas, anuladas incluidas (tachadas).
+function tieneEstado(f, estado) {
+  return !f.anulada && calcularEstadoPago(montoNetoAPagar(f.montoTotal, f.montoDetraccion), f.pagos) === estado;
+}
+
 const includeFactura = { empresa: true, pagos: true, catalogoDetraccion: true };
 
 export async function listarFacturas({ empresa, estado, q }, empresasPermitidas) {
@@ -83,11 +91,7 @@ export async function listarFacturas({ empresa, estado, q }, empresasPermitidas)
     orderBy: { creadoEn: "desc" },
   });
   let resultado = facturas.map(serializarFactura);
-  if (estado) {
-    resultado = resultado.filter(
-      (f) => calcularEstadoPago(montoNetoAPagar(f.montoTotal, f.montoDetraccion), f.pagos) === estado
-    );
-  }
+  if (estado) resultado = resultado.filter((f) => tieneEstado(f, estado));
   return resultado;
 }
 
@@ -234,11 +238,7 @@ export async function listarFacturasPorPagar({ empresa, estado, q }, empresasPer
     orderBy: { creadoEn: "desc" },
   });
   let resultado = facturas.map(serializarFacturaPorPagar);
-  if (estado) {
-    resultado = resultado.filter(
-      (f) => calcularEstadoPago(montoNetoAPagar(f.montoTotal, f.montoDetraccion), f.pagos) === estado
-    );
-  }
+  if (estado) resultado = resultado.filter((f) => tieneEstado(f, estado));
   return resultado;
 }
 

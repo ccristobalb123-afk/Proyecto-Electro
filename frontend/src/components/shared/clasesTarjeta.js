@@ -20,8 +20,11 @@ export const CABECERA_TARJETA = "flex items-start gap-2.5 px-4 pt-4 pb-3.5";
 export const ETIQUETA_FORMA = "block text-xs font-semibold uppercase tracking-[0.05em]";
 export const ETIQUETA_TARJETA = `${ETIQUETA_FORMA} text-muted-2`;
 
-// Pie con las acciones.
-export const PIE_TARJETA = "mt-auto flex flex-wrap items-center gap-1.5 border-t border-t-border bg-paper px-4 py-3";
+// Pie con las acciones. Tiene fondo propio y la tarjeta no recorta
+// (overflow visible: recortaría los anillos de foco), así que redondea sus
+// esquinas de abajo: el radio de la tarjeta menos su borde de 1 px. Sin
+// esto, sus esquinas cuadradas asomaban fuera del borde redondeado.
+export const PIE_TARJETA = "mt-auto flex flex-wrap items-center gap-1.5 rounded-b-[calc(var(--radius-lg)-1px)] border-t border-t-border bg-paper px-4 py-3";
 
 // Etiqueta de estado con punto de color (RRHH, Equipos). Cada pantalla le
 // suma el fondo y el color de cada estado.
