@@ -1,10 +1,12 @@
-import { IconEye, IconFile, IconTrash } from "../icons/Icons";
+import { IconEye, IconFile, IconMoreVertical, IconTrash } from "../icons/Icons";
+import MenuAcciones from "../shared/MenuAcciones";
 import { BotonVerArchivo } from "../shared/VisorArchivo";
 import EstadoDocumento from "./EstadoDocumento";
 import { fechaCorta } from "../../services/vehiculosService";
 import Esqueleto from "../shared/Esqueleto";
 import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
+import EtiquetaEmpresa from "../shared/EtiquetaEmpresa";
 
 // 1 columna; 2 desde 992px. "vehiculos-grid" queda como gancho:
 // responsive.css (una columna en celular).
@@ -17,8 +19,8 @@ const ARRIBA = "flex flex-wrap items-center justify-between gap-2.5";
 const TITULO = "flex flex-wrap items-center gap-2.5";
 const PLACA = "[font-family:var(--font-mono)] text-[16px] font-bold tracking-[0.02em]";
 const TIPO_UNIDAD = "co-badge bg-volt-tint text-volt-dark";
-// En celular las acciones pasan a su propia fila a todo el ancho, en la
-// cuadrícula compartida de acciones de tarjeta ("vehiculo-card-top-actions",
+// En celular las acciones pasan a su propia fila a todo el ancho: la
+// principal ocupa lo que queda y «⋮» va a su lado ("vehiculo-card-top-actions",
 // responsive.css).
 const ACCIONES = "vehiculo-card-top-actions flex flex-wrap items-center gap-2 max-md:w-full";
 const CUADRILLA = "mt-1.5 text-[12.5px] text-muted";
@@ -73,20 +75,27 @@ export default function VehiculosGrid({
           <div className={ARRIBA}>
             <div className={TITULO}>
               <span className={PLACA}>{v.placa}</span>
-              <span className={`co-badge ${v.empresaDueña}`}>{v.empresaDueña === "corevex" ? "COREVEXSAC" : "ELECTROSAC"}</span>
+              <EtiquetaEmpresa empresa={v.empresaDueña} className="uppercase" />
               <span className={TIPO_UNIDAD}>{v.tipoUnidad}</span>
             </div>
+            {/* «Documentos» a la vista; lo demás en «⋮» («Eliminar» al
+                final, en rojo, con confirmación). */}
             <div className={ACCIONES}>
               <button className="btn-outline-sm" type="button" onClick={() => onAbrirDocumentos(v)}>
                 <IconFile width={13} height={13} /> Documentos
               </button>
-              <button className="icon-btn" type="button" title="Ver historial" onClick={() => onVerHistorial(v)}>
-                <IconEye />
-              </button>
-              <button className="btn-outline-sm" type="button" onClick={() => onEditar(v)}>Editar</button>
-              <button className="icon-btn icon-btn--peligro" type="button" title="Eliminar vehículo" aria-label={`Eliminar el vehículo ${v.placa}`} onClick={() => onEliminar(v)}>
-                <IconTrash />
-              </button>
+              <MenuAcciones
+                claseBoton="icon-btn"
+                etiqueta={`Más acciones: vehículo ${v.placa}`}
+                titulo="Más acciones"
+                opciones={[
+                  { texto: "Ver historial", icono: IconEye, onSelect: () => onVerHistorial(v) },
+                  { texto: "Editar", onSelect: () => onEditar(v) },
+                  { texto: "Eliminar", icono: IconTrash, peligro: true, onSelect: () => onEliminar(v) },
+                ]}
+              >
+                <IconMoreVertical width={16} height={16} />
+              </MenuAcciones>
             </div>
           </div>
 

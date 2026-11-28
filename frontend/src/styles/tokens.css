@@ -88,6 +88,28 @@
   --success-dark: #0f6630;
   --success-tint: #dcfce7;
 
+  /* Etiquetas de empresa: una paleta de tonos suaves que utils/empresas.js
+     reparte entre las empresas (una empresa nueva recibe uno sola). Sin
+     rojo, verde ni ámbar: esos ya dicen "vencido", "vigente" y "por
+     vencer" en las etiquetas de estado, que van al lado. Tampoco el gris
+     pizarra de --electro, que es el de "Renovado". Texto ≥ 6:1 sobre su
+     fondo y borde (1 px, del mismo tono) para separarla de la tarjeta. */
+  --empresa-1-fondo: #e1eeff; /* azul claro */
+  --empresa-1-texto: #0d4a8c;
+  --empresa-1-borde: #b9d4f5;
+  --empresa-2-fondo: #efe8fc; /* violeta suave */
+  --empresa-2-texto: #55309c;
+  --empresa-2-borde: #d6c6f3;
+  --empresa-3-fondo: #ddf1f6; /* cian */
+  --empresa-3-texto: #0b5566;
+  --empresa-3-borde: #b4dde8;
+  --empresa-4-fondo: #f3ede3; /* arena */
+  --empresa-4-texto: #5b4627;
+  --empresa-4-borde: #ddd0bb;
+  --empresa-5-fondo: #f9e8f4; /* malva */
+  --empresa-5-texto: #7c2462;
+  --empresa-5-borde: #ecc6e1;
+
   --text: #011025;
   /* Texto secundario y terciario: ≥4.5:1 sobre --card, --paper,
      --gray-tint y --electro-tint (antes --muted-2 daba 2.2–2.6:1). */

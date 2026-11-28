@@ -89,34 +89,20 @@
   }
 
   /* Acciones de las tarjetas (facturas, facturas por pagar, gastos,
-     equipos, vehículos y usuarios): una cuadrícula de 2 columnas iguales
-     en la que todos los botones, también los de solo ícono, miden lo
-     mismo. Si hay un número impar, el primero ocupa la fila entera. Así
-     nunca quedan huecos ni bordes desalineados, sea cual sea la
-     combinación de botones (cambia según permisos y estado). */
+     equipos, vehículos y usuarios): una sola fila con la acción principal,
+     que ocupa el ancho que queda, y el botón «⋮» (más acciones) a su lado.
+     Antes eran hasta 7 botones en una cuadrícula de 2 columnas, con el
+     basurero entre ellos. Las demás acciones están en el menú «⋮». */
   .main :is(.fin-card-footer, .usuario-card-footer, .equipo-card-actions, .vehiculo-card-top-actions) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
+    flex-wrap: nowrap;
   }
 
-  .main :is(.fin-card-footer, .usuario-card-footer, .equipo-card-actions, .vehiculo-card-top-actions) > * {
-    width: 100%;
+  .main :is(.fin-card-footer, .usuario-card-footer, .equipo-card-actions, .vehiculo-card-top-actions) > .btn-outline-sm {
+    flex: 1 1 auto;
     min-width: 0;
     min-height: var(--control-height-lg);
-    margin: 0;
     justify-content: center;
     text-align: center;
-  }
-
-  .main :is(.fin-card-footer, .usuario-card-footer, .equipo-card-actions, .vehiculo-card-top-actions) > :first-child:nth-last-child(odd) {
-    grid-column: 1 / -1;
-  }
-
-  /* "Tu cuenta" (texto, no botón) centrado en su celda */
-  .main .usuario-card-footer > .usuario-tu-tag {
-    display: flex;
-    align-items: center;
   }
 
   /* Enlaces que abren un archivo (nombre del documento, comprobante):

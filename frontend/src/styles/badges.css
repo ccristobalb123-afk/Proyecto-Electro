@@ -2,7 +2,9 @@
    Badges — estilos compartidos por todos los módulos.
    Va en la capa "components" de Tailwind (lo importa tailwind.css).
    Antes .co-badge (y sus variantes .corevex/.electro) estaban
-   copiados y pegados, idénticos, en los 4 módulos.
+   copiados y pegados, idénticos, en los 4 módulos. Acá queda solo la
+   forma; el color de cada empresa lo pone EtiquetaEmpresa.jsx con la
+   paleta de utils/empresas.js (--empresa-N-* en tokens.css).
    ============================================================ */
 
 .co-badge {
@@ -10,14 +12,4 @@
   font-weight: 600;
   padding: 3px 9px;
   border-radius: var(--radio-s);
-}
-
-.co-badge.corevex {
-  background: var(--accion-tint);
-  color: var(--accion-dark);
-}
-
-.co-badge.electro {
-  background: var(--electro-tint);
-  color: var(--electro-dark);
 }

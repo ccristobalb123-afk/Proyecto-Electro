@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { IconEye, IconTrash, IconCamera, IconTruck, IconUser } from "../icons/Icons";
+import { IconEye, IconTrash, IconCamera, IconTruck, IconUser, IconMoreVertical } from "../icons/Icons";
+import MenuAcciones from "../shared/MenuAcciones";
 import Esqueleto from "../shared/Esqueleto";
 import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
@@ -210,33 +211,29 @@ export default function EquiposGrid({
                     {/* display: contents — deshabilita todo el pie mientras se
                         actualiza el equipo (evita un segundo cambio a la vez). */}
                     <fieldset className="contents" disabled={equipoOcupado?.(eq.id)}>
+                    {/* Visibles: la acción principal y el estado (abajo). Lo
+                        demás, en «⋮»; «Eliminar» al final, en rojo, con
+                        confirmación. «Dar de baja» pide el motivo en su modal. */}
                     <div className={C.ACCIONES}>
                       <button className="btn-outline-sm" type="button" onClick={() => onInspeccionar(eq)}>
                         Actualizar inspección
                       </button>
-                      {/* Devolver también si venció estando asignado; reasignar no. */}
-                      {eq.asignadoA && (
-                        <button className="btn-outline-sm" type="button" onClick={() => onDevolver(eq)}>
-                          Devolver
-                        </button>
-                      )}
-                      {eq.estado === "asignado" && (
-                        <button className="btn-outline-sm" type="button" onClick={() => onReasignar(eq)}>
-                          Reasignar
-                        </button>
-                      )}
-                      <button className="icon-btn" type="button" title="Ver hoja de vida" onClick={() => onVerHistorial(eq)}>
-                        <IconEye />
-                      </button>
-                      <button className="btn-outline-sm" type="button" onClick={() => onEditar(eq)}>
-                        Editar
-                      </button>
-                      <button className="icon-btn" type="button" title="Dar de baja" onClick={() => onDarBaja(eq)}>
-                        <IconTrash />
-                      </button>
-                      <button className="btn-outline-sm btn-outline-sm--peligro" type="button" onClick={() => onEliminar(eq)}>
-                        Eliminar
-                      </button>
+                      <MenuAcciones
+                        claseBoton="icon-btn ml-auto"
+                        etiqueta={`Más acciones: equipo ${eq.identificador}`}
+                        titulo="Más acciones"
+                        opciones={[
+                          // Devolver también si venció estando asignado; reasignar no.
+                          eq.asignadoA && { texto: "Devolver", onSelect: () => onDevolver(eq) },
+                          eq.estado === "asignado" && { texto: "Reasignar", onSelect: () => onReasignar(eq) },
+                          { texto: "Ver hoja de vida", icono: IconEye, onSelect: () => onVerHistorial(eq) },
+                          { texto: "Editar", onSelect: () => onEditar(eq) },
+                          { texto: "Dar de baja", onSelect: () => onDarBaja(eq) },
+                          { texto: "Eliminar", icono: IconTrash, peligro: true, onSelect: () => onEliminar(eq) },
+                        ]}
+                      >
+                        <IconMoreVertical width={16} height={16} />
+                      </MenuAcciones>
                     </div>
 
                     <label className={C.CAMBIAR_ESTADO}>

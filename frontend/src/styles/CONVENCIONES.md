@@ -168,3 +168,15 @@ Para migrar o retocar algo que ya existe:
 | `components/finanzas/clasesFinanzas.js` | tarjetas de Finanzas (facturas, por pagar, gastos) y el rótulo del modal de registrar pago |
 | `components/operaciones/clasesEquipos.js` | pestaña Equipos (grupos y tarjetas) y el aviso «Faltan datos» |
 | `components/rrhh/clasesRrhh.js` | RRHH: tabla y tarjetas de Contratos, fichas de Cursos / EMO y detalle |
+
+### Componentes compartidos de listados
+
+| Componente | Para qué |
+|---|---|
+| `components/shared/BarraFiltros.jsx` | búsqueda + filtros de un listado (Operaciones, RRHH): en escritorio, una fila; en tablet y celular, «Filtros (n)» abre una hoja inferior y los filtros puestos quedan como chips. Con `hooks/useFiltrosEnUrl.js` los filtros van a la URL (`?estado=disponible`), y `useClaveDeEnlace()` vuelve a montar la página cuando llega un enlace con otros filtros |
+| `components/shared/MenuAcciones.jsx` | botón con menú (`role="menu"`, flechas, Escape, foco de vuelta al botón). En las tarjetas: la acción principal y el estado a la vista; lo demás en «⋮» (`IconMoreVertical`, `claseBoton="icon-btn"`, `etiqueta="Más acciones: …"`). Las destructivas llevan `peligro: true` (van al final, en rojo y separadas) y su manejador **siempre** pide confirmación con `confirmar()` (`ConfirmContext`) |
+| `components/shared/EtiquetaEmpresa.jsx` | etiqueta de empresa (forma de `.co-badge`). El color lo reparte `utils/empresas.js` de la paleta `--empresa-N-*` (`tokens.css`); nunca `co-badge corevex` ni colores por nombre en el componente. Una empresa nueva recibe un color sola; para su nombre visible, se agrega a `EMPRESAS` |
+
+La acción de cada pantalla (`topbarExtra`: un `.btn-primary` con el texto en
+`.topbar-accion-texto`, o un `MenuAcciones` con esa clase) pasa sola al botón
+flotante en celular (`AppShell.jsx`): la pantalla no hace nada aparte.

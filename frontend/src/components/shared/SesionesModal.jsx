@@ -57,21 +57,40 @@ function ListaSesiones({ onClose }) {
     };
   }, []);
 
+  // Cerrar la sesión de un dispositivo también pide confirmación (antes se
+  // cerraba al primer toque, y en la fila de "Este dispositivo" eso sacaba
+  // al usuario sin aviso).
   async function cerrarUna(s) {
     if (s.esActual) {
+      const ok = await confirmar({
+        titulo: "¿Cerrar la sesión en este dispositivo?",
+        mensaje: "Tendrás que volver a iniciar sesión aquí. Tus sesiones en otros dispositivos siguen abiertas.",
+        tipo: "peligro",
+        textoConfirmar: "Cerrar sesión",
+      });
+      if (!ok) return;
       onClose();
       await cerrarSesion("usuario");
       return;
     }
-    setCerrandoId(s.id);
-    try {
-      await authService.cerrarSesionDispositivo(s.id);
+    const ok = await confirmar({
+      titulo: `¿Cerrar la sesión en ${s.dispositivo}?`,
+      mensaje: "Ese dispositivo tendrá que volver a iniciar sesión y dejará de recibir notificaciones.",
+      tipo: "peligro",
+      textoConfirmar: "Cerrar sesión",
+      textoCargando: "Cerrando…",
+      accion: async () => {
+        setCerrandoId(s.id);
+        try {
+          await authService.cerrarSesionDispositivo(s.id);
+        } finally {
+          setCerrandoId(null);
+        }
+      },
+    });
+    if (ok) {
       setSesiones((prev) => prev.filter((x) => x.id !== s.id));
       mostrarToast(`Se cerró la sesión en ${s.dispositivo}.`, { tipo: "success" });
-    } catch (err) {
-      setError(err.message || "No se pudo cerrar esa sesión.");
-    } finally {
-      setCerrandoId(null);
     }
   }
 

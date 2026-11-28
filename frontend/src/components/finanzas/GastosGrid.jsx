@@ -1,10 +1,12 @@
-import { IconTrash } from "../icons/Icons";
+import { IconMoreVertical, IconTrash } from "../icons/Icons";
+import MenuAcciones from "../shared/MenuAcciones";
 import { BotonVerArchivo } from "../shared/VisorArchivo";
 import Esqueleto from "../shared/Esqueleto";
 import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
 import { soles, formatFecha, TIPO_COMPROBANTE_LABEL } from "./finanzasUtils";
 import { ARCHIVO_VER, CABECERA, CABECERA_TEXTO, COMPROBANTE, CUERPO, ETIQUETA, FALTAN, GRILLA, MONTO, PIE, RUC, SIN_DOCUMENTO, SUBTITULO, TARJETA, TIPO_COMPROBANTE, TITULO } from "./clasesFinanzas";
+import EtiquetaEmpresa from "../shared/EtiquetaEmpresa";
 
 // Gastos anteriores a oct 2026 no tienen tipo ni documento: se muestran
 // con "—" y "Sin documento", con el aviso "Faltan datos" (se completan
@@ -31,7 +33,7 @@ export default function GastosGrid({ cargando, error, onReintentar, gastos, hayF
             <div className={CABECERA_TEXTO}>
               <div className={TITULO}>{g.categoria}</div>
               <div className={SUBTITULO}>
-                {formatFecha(g.fecha)} · <span className={`co-badge ${g.empresa}`}>{g.empresa === "corevex" ? "Corevex" : "Electro"}</span>
+                {formatFecha(g.fecha)} · <EtiquetaEmpresa empresa={g.empresa} corto />
               </div>
             </div>
             <span className={MONTO}>{soles(g.monto)}</span>
@@ -62,11 +64,17 @@ export default function GastosGrid({ cargando, error, onReintentar, gastos, hayF
 
           <div className={PIE}>
             <button className="btn-outline-sm" type="button" onClick={() => onEditar(g)}>Editar</button>
-            {/* Eliminar (también borra el comprobante): solo SuperAdmin. */}
+            {/* Eliminar (también borra el comprobante): solo SuperAdmin; en
+                «⋮», en rojo y con confirmación, lejos del dedo. */}
             {onEliminar && (
-              <button className="icon-btn icon-btn--peligro" type="button" title="Eliminar gasto" aria-label={`Eliminar el gasto N.º ${g.id} de ${g.categoria}`} onClick={() => onEliminar(g)}>
-                <IconTrash width={15} height={15} />
-              </button>
+              <MenuAcciones
+                claseBoton="icon-btn ml-auto"
+                etiqueta={`Más acciones: gasto N.º ${g.id} de ${g.categoria}`}
+                titulo="Más acciones"
+                opciones={[{ texto: "Eliminar gasto", icono: IconTrash, peligro: true, onSelect: () => onEliminar(g) }]}
+              >
+                <IconMoreVertical width={16} height={16} />
+              </MenuAcciones>
             )}
           </div>
         </div>

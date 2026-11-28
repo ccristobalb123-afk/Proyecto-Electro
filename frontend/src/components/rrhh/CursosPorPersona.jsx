@@ -1,4 +1,5 @@
-import { IconEye, IconTrash, IconUpload, IconPlus, IconChevronLeft } from "../icons/Icons";
+import { IconEye, IconTrash, IconUpload, IconPlus, IconChevronLeft, IconMoreVertical } from "../icons/Icons";
+import MenuAcciones from "../shared/MenuAcciones";
 import { BotonVerArchivo } from "../shared/VisorArchivo";
 import { Spinner } from "../shared/Carga";
 import Esqueleto from "../shared/Esqueleto";
@@ -7,8 +8,7 @@ import EstadoError from "../shared/EstadoError";
 import { AVATAR, AVISO_FALTAN, DOC_CELDA, ESTADO_PUNTO, ESTADO_RRHH, SIN_ADJUNTAR, TARJETA_ACCIONES } from "./clasesRrhh";
 import { CHIP_DOC_OPCIONAL, CHIP_DOC_SUBIENDO } from "../shared/clasesDocumento";
 import * as F from "../shared/clasesFicha";
-
-const NOMBRE_EMPRESA_CORTO = { corevex: "Corevex", electro: "Electro" };
+import EtiquetaEmpresa from "../shared/EtiquetaEmpresa";
 
 // La ficha es compartida con Operaciones > Asignaciones (shared/clasesFicha.js).
 // Acá va lo que solo usa RRHH.
@@ -108,7 +108,7 @@ function Registro({ item, coincide, mostrarEmpresa, estadoLabel, onEditar, onVer
         <span>Inicio {item.inicio}</span>
         <span>Vence {item.vence}</span>
         {/* La empresa del registro, solo si la persona tiene más de una */}
-        {mostrarEmpresa && <span className={`co-badge ${item.empresa}`}>{NOMBRE_EMPRESA_CORTO[item.empresa]}</span>}
+        {mostrarEmpresa && <EtiquetaEmpresa empresa={item.empresa} corto />}
       </p>
       <div className={PIE}>
         <Documento item={item} onAdjuntarArchivo={onAdjuntarArchivo} estadoAdjunto={estadoAdjunto} />
@@ -123,18 +123,18 @@ function Registro({ item, coincide, mostrarEmpresa, estadoLabel, onEditar, onVer
           >
             Editar
           </button>
-          <button className="icon-btn" type="button" title="Ver detalle" aria-label="Ver detalle" onClick={() => onVerDetalle(item)}>
-            <IconEye />
-          </button>
-          <button
-            className="icon-btn icon-btn--peligro"
-            type="button"
-            title="Eliminar"
-            aria-label={`Eliminar ${esCurso ? `el curso ${item.nombreCurso || item.codigoCurso || ""}` : item.tipo} de ${item.trabajador}`}
-            onClick={() => onEliminar(item)}
+          {/* Lo demás en «⋮»; «Eliminar» al final, en rojo, con confirmación. */}
+          <MenuAcciones
+            claseBoton="icon-btn"
+            etiqueta={`Más acciones: ${esCurso ? `curso ${item.nombreCurso || item.codigoCurso || ""}` : item.tipo}`}
+            titulo="Más acciones"
+            opciones={[
+              { texto: "Ver detalle", icono: IconEye, onSelect: () => onVerDetalle(item) },
+              { texto: "Eliminar", icono: IconTrash, peligro: true, onSelect: () => onEliminar(item) },
+            ]}
           >
-            <IconTrash />
-          </button>
+            <IconMoreVertical width={16} height={16} />
+          </MenuAcciones>
         </div>
       </div>
     </li>
@@ -179,7 +179,7 @@ export default function CursosPorPersona({
                 <span className={F.NOMBRE}>{g.nombre}</span>
                 <span className={EMPRESAS}>
                   {g.empresas.map((e) => (
-                    <span key={e} className={`co-badge ${e}`}>{NOMBRE_EMPRESA_CORTO[e]}</span>
+                    <EtiquetaEmpresa key={e} empresa={e} corto />
                   ))}
                 </span>
                 <Resumen resumen={g.resumen} estadoLabel={estadoLabel} />

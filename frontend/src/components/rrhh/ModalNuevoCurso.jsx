@@ -1,5 +1,4 @@
 import { Modal, ModalActions, CompanyChoice, AvisoVencimiento } from "../shared/Modal";
-import { NOMBRE_EMPRESA } from "../../utils/empresas";
 import { IconUpload } from "../icons/Icons";
 import { BotonCarga } from "../shared/Carga";
 import { AYUDA_ARCHIVO } from "../../services/uploadsService";
@@ -7,6 +6,7 @@ import { useEffect, useRef } from "react";
 import SelectorPersonal from "./SelectorPersonal";
 import { AYUDA, BOTON_SECUNDARIO, CAMPO, DERIVADO, DROPZONE, DROPZONE_CON_ARCHIVO, DROPZONE_SIN_ARCHIVO, ERROR_CAMPO, FILA, NOTA_OBLIGATORIOS, OBLIGATORIO, TITULO_CAMPO } from "../shared/clasesModal";
 import { AVISO_FALTAN, AVISO_GUARDADO } from "./clasesRrhh";
+import EtiquetaEmpresa from "../shared/EtiquetaEmpresa";
 
 const Obligatorio = () => (
   <span className={OBLIGATORIO} aria-hidden="true">
@@ -95,7 +95,7 @@ export default function ModalNuevoCurso({ open, onClose, fCurso, setFCurso, erro
           <div className={CAMPO}>
             <span className={TITULO_CAMPO}>Empresa</span>
             <p className={DERIVADO}>
-              <span className={`co-badge ${empresas[0]}`}>{NOMBRE_EMPRESA[empresas[0]]}</span>
+              <EtiquetaEmpresa empresa={empresas[0]} />
               según su contrato
             </p>
           </div>

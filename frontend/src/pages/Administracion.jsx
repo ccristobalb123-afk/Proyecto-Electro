@@ -4,7 +4,8 @@ import { Modal, ModalActions } from "../components/shared/Modal";
 import ModalPasswordGenerada from "../components/administracion/ModalPasswordGenerada";
 import VigenciasInspeccion from "../components/administracion/VigenciasInspeccion";
 import { PESTANAS, PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL } from "../components/shared/clasesPestanas";
-import { IconPlus, IconTrash } from "../components/icons/Icons";
+import { IconLock, IconMoreVertical, IconPlus, IconTrash } from "../components/icons/Icons";
+import MenuAcciones from "../components/shared/MenuAcciones";
 import * as usuariosService from "../services/usuariosService";
 import { MODULOS_DISPONIBLES } from "../services/rolesService";
 import { useToast } from "../context/ToastContext";
@@ -21,12 +22,13 @@ import EstadoError from "../components/shared/EstadoError";
 import "./Administracion.css";
 import { CAMPO, ERROR_CAMPO } from "../components/shared/clasesModal";
 import { CABECERA_TARJETA, ETIQUETA_TARJETA, GRILLA_TARJETAS, PIE_TARJETA, TARJETA as TARJETA_BASE } from "../components/shared/clasesTarjeta";
+import EtiquetaEmpresa from "../components/shared/EtiquetaEmpresa";
 
 // ---------- Tarjetas de usuario ----------
 // Ganchos que se quedan con su nombre: usuarios-grid (responsive.css: una
 // columna en celular), usuario-card (tarjetas.css: el borde suave lo pone
-// ahí), usuario-card-footer y usuario-tu-tag (responsive.css: acciones en
-// cuadrícula de 2 columnas en celular). En celular (max-md:) el usuario y el
+// ahí) y usuario-card-footer (responsive.css: en celular la acción principal
+// ocupa el ancho que queda y «⋮» va a su lado). En celular (max-md:) el usuario y el
 // correo se leen completos: "SuperAdmin" baja debajo del nombre, alineado con
 // él (avatar 38px + 10px de separación = 48px).
 const GRILLA = `usuarios-grid ${GRILLA_TARJETAS}`;
@@ -47,7 +49,7 @@ const MODULOS = "mt-2 flex flex-wrap gap-1.5 max-md:mt-0";
 const PILDORA = "rounded-[999px] border border-border bg-paper px-[9px] py-[3px] text-xs font-medium text-text";
 const INACTIVO = "self-start rounded-[999px] bg-danger-tint px-[9px] py-[3px] text-xs font-semibold text-danger-dark";
 const PIE = `usuario-card-footer ${PIE_TARJETA}`;
-const TU_CUENTA = "usuario-tu-tag ml-auto text-xs font-semibold text-muted";
+const TU_CUENTA = "ml-auto text-xs font-semibold text-muted";
 
 // ---------- Formulario de usuario ----------
 // La casilla de SuperAdmin y las de ventanas y empresas van dentro de CAMPO,
@@ -390,7 +392,7 @@ export default function Administracion() {
                     <span className={ETIQUETA}>Acceso a</span>
                     <div className={EMPRESAS}>
                       {u.empresas.map((e) => (
-                        <span key={e} className={`co-badge ${e}`}>{e === "corevex" ? "Corevex" : "Electro"}</span>
+                        <EtiquetaEmpresa key={e} empresa={e} corto />
                       ))}
                     </div>
                     <div className={MODULOS}>
@@ -401,36 +403,26 @@ export default function Administracion() {
                     {!u.activo && <span className={INACTIVO}>Acceso desactivado</span>}
                   </div>
 
+                  {/* Visible: «Editar» y el estado (arriba). Lo demás, en «⋮»;
+                      «Eliminar» al final, en rojo y separado. Todo lo que
+                      desactiva, cierra sesiones o elimina pide confirmación. */}
                   <div className={PIE}>
-                    {puedeRestablecer(u) && (
-                      <button className="btn-outline-sm" type="button" onClick={() => { setErrorReset(""); modalReset.abrir(u); }}>
-                        Restablecer contraseña
-                      </button>
-                    )}
                     {puedeEditar(u) && (
                       <button className="btn-outline-sm" type="button" onClick={() => abrirEditar(u)}>Editar</button>
                     )}
-                    {usuarioActual?.esSuperAdmin && u.id !== usuarioActual.id && (
-                      <button className="btn-outline-sm" type="button" onClick={() => handleCerrarSesiones(u)}>
-                        Cerrar sesiones
-                      </button>
-                    )}
-                    {puedeGestionar(u) && (
-                      <>
-                        <button className="btn-outline-sm" type="button" onClick={() => handleCambiarEstado(u)}>
-                          {u.activo ? "Desactivar" : "Reactivar"}
-                        </button>
-                        <button
-                          className="icon-btn icon-btn--peligro"
-                          type="button"
-                          title="Eliminar usuario"
-                          aria-label={`Eliminar a ${u.nombre}`}
-                          onClick={() => handleEliminar(u)}
-                        >
-                          <IconTrash />
-                        </button>
-                      </>
-                    )}
+                    <MenuAcciones
+                      claseBoton="icon-btn ml-auto"
+                      etiqueta={`Más acciones: ${u.nombre}`}
+                      titulo="Más acciones"
+                      opciones={[
+                        puedeRestablecer(u) && { texto: "Restablecer contraseña", icono: IconLock, onSelect: () => { setErrorReset(""); modalReset.abrir(u); } },
+                        usuarioActual?.esSuperAdmin && u.id !== usuarioActual.id && { texto: "Cerrar sesiones", onSelect: () => handleCerrarSesiones(u) },
+                        puedeGestionar(u) && { texto: u.activo ? "Desactivar acceso" : "Reactivar acceso", onSelect: () => handleCambiarEstado(u) },
+                        puedeGestionar(u) && { texto: "Eliminar usuario", icono: IconTrash, peligro: true, onSelect: () => handleEliminar(u) },
+                      ]}
+                    >
+                      <IconMoreVertical width={16} height={16} />
+                    </MenuAcciones>
                     {usuarioActual?.id === u.id && <span className={TU_CUENTA}>Tu cuenta</span>}
                   </div>
                 </div>

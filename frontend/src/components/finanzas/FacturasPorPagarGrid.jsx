@@ -1,11 +1,13 @@
 import CampoComprobante from "./CampoComprobante";
-import { IconInvoice } from "../icons/Icons";
+import { IconInvoice, IconMoreVertical } from "../icons/Icons";
+import MenuAcciones from "../shared/MenuAcciones";
 import Esqueleto from "../shared/Esqueleto";
 import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
 import { totalPagado, estadoPago, montoNetoAPagar } from "../../services/facturasService";
 import { soles, formatFecha, ESTADO_PAGO_LABEL } from "./finanzasUtils";
 import { CABECERA, CABECERA_TEXTO, CUERPO, DETRACCION, ESTADO_PAGO, ETIQUETA, FECHA, FECHAS, GRILLA, MONTO, MONTO_SALDO, MONTOS, PIE, SUBTITULO, TARJETA, TITULO } from "./clasesFinanzas";
+import EtiquetaEmpresa from "../shared/EtiquetaEmpresa";
 
 export default function FacturasPorPagarGrid({ cargando, error, onReintentar, facturas, onNuevo, onSubirComprobante, estadoComprobante, onRegistrarPago, onEditar, onAnular }) {
   if (cargando) return <Esqueleto forma="tarjetas" cantidad={6} grilla={GRILLA} texto="Cargando facturas…" />;
@@ -25,7 +27,7 @@ export default function FacturasPorPagarGrid({ cargando, error, onReintentar, fa
               <div className={CABECERA_TEXTO}>
                 <div className={TITULO}>{f.proveedor}</div>
                 <div className={SUBTITULO}>
-                  {f.motivo} · <span className={`co-badge ${f.empresa}`}>{f.empresa === "corevex" ? "Corevex" : "Electro"}</span>
+                  {f.motivo} · <EtiquetaEmpresa empresa={f.empresa} corto />
                 </div>
               </div>
               <span className={ESTADO_PAGO[f.anulada ? "anulada" : estado]}>
@@ -61,25 +63,31 @@ export default function FacturasPorPagarGrid({ cargando, error, onReintentar, fa
               <CampoComprobante item={f} estado={estadoComprobante?.(f.id)} onSubir={onSubirComprobante} />
             </div>
 
-            <div className={PIE}>
-              {estado !== "pagado" && !f.anulada && (
-                <button className="btn-outline-sm" type="button" onClick={() => onRegistrarPago("facturaPagar", f)}>
-                  Registrar pago
-                </button>
-              )}
-              {!f.anulada && (
-                <button className="btn-outline-sm" type="button" onClick={() => onEditar(f)}>Editar</button>
-              )}
-              <button
-                className="icon-btn icon-btn--peligro"
-                type="button"
-                title={f.anulada ? "Ya está anulada" : "Anular factura por pagar"}
-                disabled={f.anulada}
-                onClick={() => onAnular(f)}
-              >
-                <IconInvoice width={15} height={15} />
-              </button>
-            </div>
+            {/* La acción principal a la vista («Registrar pago» o, si ya está
+                pagada, «Editar»); lo demás en «⋮»: «Anular» al final, en
+                rojo, con confirmación. Anulada: sin acciones. */}
+            {!f.anulada && (
+              <div className={PIE}>
+                {estado !== "pagado" ? (
+                  <button className="btn-outline-sm" type="button" onClick={() => onRegistrarPago("facturaPagar", f)}>
+                    Registrar pago
+                  </button>
+                ) : (
+                  <button className="btn-outline-sm" type="button" onClick={() => onEditar(f)}>Editar</button>
+                )}
+                <MenuAcciones
+                  claseBoton="icon-btn ml-auto"
+                  etiqueta={`Más acciones: factura por pagar a ${f.proveedor}`}
+                  titulo="Más acciones"
+                  opciones={[
+                    estado !== "pagado" && { texto: "Editar", onSelect: () => onEditar(f) },
+                    { texto: "Anular", icono: IconInvoice, peligro: true, onSelect: () => onAnular(f) },
+                  ]}
+                >
+                  <IconMoreVertical width={16} height={16} />
+                </MenuAcciones>
+              </div>
+            )}
           </div>
         );
       })}

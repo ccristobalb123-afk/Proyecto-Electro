@@ -1,4 +1,5 @@
-import { IconEye, IconUpload, IconTrash } from "../icons/Icons";
+import { IconEye, IconMoreVertical, IconUpload, IconTrash } from "../icons/Icons";
+import MenuAcciones from "../shared/MenuAcciones";
 import { BotonVerArchivo } from "../shared/VisorArchivo";
 import { Spinner } from "../shared/Carga";
 import Esqueleto from "../shared/Esqueleto";
@@ -6,6 +7,7 @@ import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
 import { CHIP_DOC_PENDIENTE, CHIP_DOC_SUBIENDO } from "../shared/clasesDocumento";
 import { AVATAR, CELDA, CELDA_CODIGO, ESTADO_PUNTO, ESTADO_RRHH, ETIQUETA, FILA, TABLA, TABLA_ACCIONES, TARJETA, TARJETA_ACCIONES, TARJETA_ARRIBA, TARJETA_DATOS, TARJETA_DOCUMENTO, TARJETA_ETIQUETAS, TARJETA_VALOR, TARJETAS, TH, TRABAJADOR, TRABAJADOR_NOMBRE_TARJETA, TRABAJADOR_TARJETA } from "./clasesRrhh";
+import EtiquetaEmpresa from "../shared/EtiquetaEmpresa";
 
 // "Ver PDF / Ver imagen" si ya tiene archivo, o "Adjuntar" si no —
 // igual en Contratos y en Cursos / EMO.
@@ -38,6 +40,36 @@ function CeldaDocumento({ item, tab, onAdjuntarArchivo, estadoAdjunto }) {
         }}
       />
     </label>
+  );
+}
+
+// Acciones de un registro (fila de la tabla o tarjeta): «Editar» a la vista
+// y lo demás en «⋮»; «Eliminar» al final, en rojo, con confirmación.
+function Acciones({ item, onEditar, onVerDetalle, onEliminar }) {
+  const historico = item.tipo === "Fotocheck";
+  return (
+    <>
+      <button
+        className="btn-outline-sm"
+        type="button"
+        onClick={() => onEditar(item)}
+        disabled={historico}
+        title={historico ? "Fotocheck ya no se registra: este registro se conserva como histórico" : undefined}
+      >
+        Editar
+      </button>
+      <MenuAcciones
+        claseBoton="icon-btn"
+        etiqueta={`Más acciones: ${item.tipo} de ${item.trabajador}`}
+        titulo="Más acciones"
+        opciones={[
+          { texto: "Ver detalle", icono: IconEye, onSelect: () => onVerDetalle(item) },
+          { texto: "Eliminar", icono: IconTrash, peligro: true, onSelect: () => onEliminar(item) },
+        ]}
+      >
+        <IconMoreVertical width={16} height={16} />
+      </MenuAcciones>
+    </>
   );
 }
 
@@ -83,9 +115,7 @@ export default function TablaRrhh({ cargando, error, onReintentar, items, tab, e
                   </div>
                 </td>
                 <td className={CELDA}>
-                  <span className={`co-badge ${item.empresa}`}>
-                    {item.empresa === "corevex" ? "Corevex" : "Electro"}
-                  </span>
+                  <EtiquetaEmpresa empresa={item.empresa} corto />
                 </td>
                 <td className={CELDA}>{item.tipo}</td>
                 <td className={CELDA_CODIGO}>{item.vence}</td>
@@ -100,21 +130,7 @@ export default function TablaRrhh({ cargando, error, onReintentar, items, tab, e
                 </td>
                 <td className={CELDA}>
                   <div className={TABLA_ACCIONES}>
-                    <button
-                  className="btn-outline-sm"
-                  type="button"
-                  onClick={() => onEditar(item)}
-                  disabled={item.tipo === "Fotocheck"}
-                  title={item.tipo === "Fotocheck" ? "Fotocheck ya no se registra: este registro se conserva como histórico" : undefined}
-                >
-                  Editar
-                </button>
-                    <button className="icon-btn" type="button" title="Ver detalle" onClick={() => onVerDetalle(item)}>
-                      <IconEye />
-                    </button>
-                    <button className="icon-btn icon-btn--peligro" type="button" title="Eliminar" aria-label={`Eliminar registro de ${item.trabajador}`} onClick={() => onEliminar(item)}>
-                      <IconTrash />
-                    </button>
+                    <Acciones item={item} onEditar={onEditar} onVerDetalle={onVerDetalle} onEliminar={onEliminar} />
                   </div>
                 </td>
               </tr>
@@ -138,9 +154,7 @@ export default function TablaRrhh({ cargando, error, onReintentar, items, tab, e
             </div>
 
             <div className={TARJETA_ETIQUETAS}>
-              <span className={`co-badge ${item.empresa}`}>
-                {item.empresa === "corevex" ? "Corevex" : "Electro"}
-              </span>
+              <EtiquetaEmpresa empresa={item.empresa} corto />
               <span className={ESTADO_RRHH[item.estado]}>
                 <i className={ESTADO_PUNTO} />
                 {estadoLabel[item.estado]}
@@ -163,21 +177,7 @@ export default function TablaRrhh({ cargando, error, onReintentar, items, tab, e
             <div className={TARJETA_DOCUMENTO}>
               <CeldaDocumento item={item} tab={tab} onAdjuntarArchivo={onAdjuntarArchivo} estadoAdjunto={estadoAdjunto} />
               <div className={TARJETA_ACCIONES}>
-                <button
-                  className="btn-outline-sm"
-                  type="button"
-                  onClick={() => onEditar(item)}
-                  disabled={item.tipo === "Fotocheck"}
-                  title={item.tipo === "Fotocheck" ? "Fotocheck ya no se registra: este registro se conserva como histórico" : undefined}
-                >
-                  Editar
-                </button>
-                <button className="icon-btn" type="button" title="Ver detalle" aria-label="Ver detalle" onClick={() => onVerDetalle(item)}>
-                  <IconEye />
-                </button>
-                <button className="icon-btn icon-btn--peligro" type="button" title="Eliminar" aria-label={`Eliminar registro de ${item.trabajador}`} onClick={() => onEliminar(item)}>
-                  <IconTrash />
-                </button>
+                <Acciones item={item} onEditar={onEditar} onVerDetalle={onVerDetalle} onEliminar={onEliminar} />
               </div>
             </div>
           </div>

@@ -4,8 +4,8 @@
  * etiqueta de estado, porque su borde es otro: --borde-tarjeta). Cada pantalla les suma su clase gancho:
  * usuario-card / fin-card / rrhh-mobile-card (tarjetas.css pone el borde
  * suave), usuarios-grid / fin-grid y
- * usuario-card-footer / fin-card-footer (responsive.css: una columna y las
- * acciones en cuadrícula en celular).
+ * usuario-card-footer / fin-card-footer (responsive.css: una columna y, en
+ * celular, la acción principal a todo el ancho con «⋮» a su lado).
  */
 
 export const GRILLA_TARJETAS = "grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4";
