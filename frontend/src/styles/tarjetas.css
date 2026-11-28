@@ -24,14 +24,15 @@
 }
 
 /* Hover de las tarjetas de lista (Administración, Finanzas, RRHH en
-   celular): el borde se acerca al azul de acción. Solo color, sin
-   elevación; con el borde de arriba, sin capa, para que le gane igual. */
-.main :is(.usuario-card, .fin-card, .rrhh-mobile-card) {
+   celular) y de los indicadores del Dashboard (enlaces o botones): el
+   borde se acerca al azul de acción. Solo color, sin elevación; con el
+   borde de arriba, sin capa, para que le gane igual. */
+.main :is(.usuario-card, .fin-card, .rrhh-mobile-card, :is(a, button).kpi-card) {
   transition: border-color var(--duracion-1) var(--curva-estandar);
 }
 
 @media (hover: hover) {
-  .main :is(.usuario-card, .fin-card, .rrhh-mobile-card):hover {
+  .main :is(.usuario-card, .fin-card, .rrhh-mobile-card, :is(a, button).kpi-card):hover {
     border-color: color-mix(in srgb, var(--accion) 65%, #ffffff);
   }
 }

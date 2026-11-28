@@ -1,4 +1,4 @@
-import { useLayoutEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import * as notificacionesService from "../services/notificacionesService";
 
 /**
@@ -54,4 +54,28 @@ export function useAlertas() {
     recargarAlertas();
   }, []);
   return { data, loading, error, reload: recargarAlertas };
+}
+
+// ---------- Abrir el panel de la campana desde otro lado ----------
+// La tarjeta «Alertas pendientes» del Dashboard abre el mismo panel de la
+// campana. La campana se anota al montarse; quien quiere abrirlo llama a
+// abrirPanelAlertas(). Devuelve false si no hay campana en la pantalla.
+const abridores = new Set();
+
+export function abrirPanelAlertas() {
+  abridores.forEach((abrir) => abrir());
+  return abridores.size > 0;
+}
+
+/** Para la campana: `abrir` se llama cuando alguien pide abrir su panel. */
+export function useAlPedirPanelAlertas(abrir) {
+  const ultimo = useRef(abrir);
+  useEffect(() => {
+    ultimo.current = abrir;
+  });
+  useEffect(() => {
+    const avisar = () => ultimo.current();
+    abridores.add(avisar);
+    return () => abridores.delete(avisar);
+  }, []);
 }

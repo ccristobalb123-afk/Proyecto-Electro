@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   IconBell,
@@ -10,7 +10,8 @@ import {
   IconInvoice,
 } from "../icons/Icons";
 import EtiquetaUrgencia from "./EtiquetaUrgencia";
-import { useAlertas } from "../../hooks/useAlertas";
+import { useAlertas, useAlPedirPanelAlertas } from "../../hooks/useAlertas";
+import { detalleAviso } from "../../utils/avisos";
 import { usePushNotifications } from "../../hooks/usePushNotifications";
 import { useSalidaAnimada } from "../../hooks/useSalidaAnimada";
 
@@ -20,7 +21,10 @@ import { useSalidaAnimada } from "../../hooks/useSalidaAnimada";
    (ya sin regla en motion.css). El panel baja desde la campana y crece
    desde el 96 %, y al cerrarse sube y se desvanece (120 ms); los @keyframes
    (surgir-abajo, desvanecer-arriba) están en motion.css y con movimiento
-   reducido quedan en un fundido. */
+   reducido quedan en un fundido.
+   Teclado: Escape cierra el panel y devuelve el foco a la campana (o a lo
+   que lo abrió). La tarjeta «Alertas pendientes» del Dashboard lo abre con
+   abrirPanelAlertas() (hooks/useAlertas.js) y el foco pasa al panel. */
 const BOTON = `notificaciones-bell__boton relative flex size-9 cursor-pointer items-center justify-center rounded-[50%] border border-border
   [background:var(--paper)] text-muted
   [transition:background-color_var(--duracion-1)_var(--curva-estandar),border-color_var(--duracion-1)_var(--curva-estandar),color_var(--duracion-1)_var(--curva-estandar),scale_var(--duracion-pulsado)_var(--curva-salida)]
@@ -58,6 +62,13 @@ export default function NotificacionesBell() {
   const push = usePushNotifications();
   const navigate = useNavigate();
   const wrapRef = useRef(null);
+  const botonRef = useRef(null);
+  const panelRef = useRef(null);
+  // Abierto desde otro lado (el Dashboard): a dónde vuelve el foco al cerrar
+  // y si hay que pasarle el foco al panel cuando se monte.
+  const volverA = useRef(null);
+  const enfocarPanel = useRef(false);
+  const idPanel = useId();
   const { montado, saliendo } = useSalidaAnimada(abierto);
 
   useEffect(() => {
@@ -68,6 +79,45 @@ export default function NotificacionesBell() {
     return () => document.removeEventListener("mousedown", handleClickFuera);
   }, []);
 
+  useAlPedirPanelAlertas(() => {
+    volverA.current = document.activeElement;
+    enfocarPanel.current = true;
+    setAbierto(true);
+  });
+
+  // Recién montado tras abrirlo desde afuera: foco en el primer aviso (o en
+  // lo primero que se pueda enfocar del panel).
+  useEffect(() => {
+    if (!montado || saliendo || !enfocarPanel.current) return;
+    enfocarPanel.current = false;
+    const panel = panelRef.current;
+    (panel?.querySelector("[data-aviso]") || panel?.querySelector("button"))?.focus({ preventScroll: true });
+  }, [montado, saliendo]);
+
+  function cerrar() {
+    setAbierto(false);
+    const destino = volverA.current?.isConnected ? volverA.current : botonRef.current;
+    volverA.current = null;
+    destino?.focus({ preventScroll: true });
+  }
+
+  // Escape (con el foco donde sea): cierra y devuelve el foco.
+  useEffect(() => {
+    if (!abierto) return undefined;
+    function alPulsar(e) {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      cerrar();
+    }
+    document.addEventListener("keydown", alPulsar);
+    return () => document.removeEventListener("keydown", alPulsar);
+  });
+
+  function alternar() {
+    volverA.current = null;
+    setAbierto((v) => !v);
+  }
+
   function irA(n) {
     setAbierto(false);
     // Lleva al registro: ej. /operaciones?tab=vehiculos&q=ABC-123
@@ -77,10 +127,13 @@ export default function NotificacionesBell() {
   return (
     <div className="relative" ref={wrapRef}>
       <button
+        ref={botonRef}
+        type="button"
         className={BOTON}
-        onClick={() => setAbierto((v) => !v)}
+        onClick={alternar}
         aria-label={notificaciones.length > 0 ? `Notificaciones: ${notificaciones.length} vencimientos por atender` : "Notificaciones"}
         aria-expanded={abierto}
+        aria-controls={montado ? idPanel : undefined}
       >
         <IconBell width={19} height={19} />
         {notificaciones.length > 0 && (
@@ -89,10 +142,17 @@ export default function NotificacionesBell() {
       </button>
 
       {montado && (
-        <div className={`${PANEL} ${saliendo ? PANEL_SALIDA : ""}`} inert={saliendo || undefined}>
+        <div
+          ref={panelRef}
+          id={idPanel}
+          role="region"
+          aria-label="Notificaciones"
+          className={`${PANEL} ${saliendo ? PANEL_SALIDA : ""}`}
+          inert={saliendo || undefined}
+        >
           <div className={HEADER}>
             <span>Notificaciones</span>
-            <button className={CERRAR} onClick={() => setAbierto(false)} aria-label="Cerrar">
+            <button className={CERRAR} type="button" onClick={cerrar} aria-label="Cerrar">
               <IconClose width={15} height={15} />
             </button>
           </div>
@@ -127,6 +187,7 @@ export default function NotificacionesBell() {
                   <button
                     key={n.id}
                     type="button"
+                    data-aviso
                     className={ITEM}
                     onClick={() => irA(n)}
                   >
@@ -140,8 +201,9 @@ export default function NotificacionesBell() {
                         <span className="min-w-0 [flex:1_1_8em] [overflow-wrap:anywhere]">{n.titulo}</span>
                         <EtiquetaUrgencia aviso={n} />
                       </p>
-                      {/* El cuerpo es el mismo texto del push; la urgencia la lleva la etiqueta. */}
-                      <p className="m-0 text-[12px] leading-[1.4] text-muted [overflow-wrap:anywhere]">{n.cuerpo}</p>
+                      {/* El texto del push sin el plazo: la urgencia la lleva la
+                          etiqueta; acá queda la fecha (utils/avisos.js). */}
+                      <p className="m-0 text-[12px] leading-[1.4] text-muted [overflow-wrap:anywhere]">{detalleAviso(n)}</p>
                     </div>
                   </button>
                 );
