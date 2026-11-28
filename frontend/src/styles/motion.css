@@ -17,12 +17,85 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* Entradas: solo opacidad, sin translate/scale */
-  html .notificaciones-bell__panel,
-  html .toast {
-    animation-name: fade-in;
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
+}
+
+/* ---------- Entradas y salidas compartidas ----------
+   Modal, diálogo de confirmación, campana, buscador global, selectores y
+   avisos emergentes (toasts). Solo opacidad y transform. El movimiento sale
+   de los tokens --mov-* (tokens.css): con movimiento reducido valen «nada»
+   y estas mismas animaciones quedan en un fundido, sin reglas aparte.
+   Entrada en --duracion-3 con --curva-salida; salida en --duracion-salida
+   con --curva-acelera (más corta). La salida la dispara useSalidaAnimada,
+   que retrasa el desmontaje lo mismo que dura. */
+
+/* Modal y diálogo: sube 4 px y crece desde el 96 % */
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(var(--mov-entrada)) scale(var(--mov-escala-entrada));
+  }
+}
+
+@keyframes desvanecer {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--mov-entrada) / 2)) scale(var(--mov-escala-entrada));
+  }
+}
+
+/* Menús que se abren debajo de su botón o campo: bajan desde él */
+@keyframes surgir-abajo {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--mov-entrada) * -1)) scale(var(--mov-escala-entrada));
+  }
+}
+
+@keyframes desvanecer-arriba {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--mov-entrada) * -1)) scale(var(--mov-escala-entrada));
+  }
+}
+
+/* Avisos emergentes: se deslizan (desde abajo en escritorio; en celular,
+   que van arriba, desde arriba) y salen por donde entraron */
+@keyframes deslizar-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(var(--mov-desliza));
+  }
+}
+
+@keyframes deslizar-salida {
+  to {
+    opacity: 0;
+    transform: translateY(var(--mov-desliza));
+  }
+}
+
+@keyframes deslizar-entrada-arriba {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--mov-desliza) * -1));
+  }
+}
+
+@keyframes deslizar-salida-arriba {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--mov-desliza) * -1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* La campana y los avisos emergentes ya no necesitan regla: sus
+     animaciones (surgir…, deslizar…) leen --mov-*, que acá valen «nada».
+     Pisar animation-name con fade-in haría que su SALIDA apareciera. */
 
   /* Cajón lateral en móvil: aparece sin deslizarse */
   html .sidebar {

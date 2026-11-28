@@ -1,33 +1,10 @@
 /* ============================================================
    Avisos (toasts): los estilos van con clases de Tailwind en
-   ToastContainer.jsx. Acá quedan las animaciones de entrada (un @keyframes
-   no es una clase; motion.css las cambia por un fundido con movimiento
-   reducido) y la regla que mira si hay un modal abierto: depende del
-   estado de otro componente (body:has(...)), no del aviso.
+   ToastContainer.jsx; sus @keyframes de entrada y salida (deslizar-…),
+   compartidos, en motion.css. Acá queda la regla que mira si hay un modal
+   abierto: depende del estado de otro componente (body:has(...)), no del
+   aviso.
    ============================================================ */
-
-@keyframes toast-aparecer {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Celular: el aviso entra desde arriba (va debajo del topbar) */
-@keyframes toast-aparecer-arriba {
-  from {
-    opacity: 0;
-    transform: translateY(-12px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
 
 /* Con un modal o diálogo abierto, los avisos no estorban: al registrar
    varios equipos seguidos, el "Equipo registrado" del anterior quedaba

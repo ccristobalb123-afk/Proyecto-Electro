@@ -12,23 +12,27 @@ import {
 import EtiquetaUrgencia from "./EtiquetaUrgencia";
 import { useAlertas } from "../../hooks/useAlertas";
 import { usePushNotifications } from "../../hooks/usePushNotifications";
-import "./NotificacionesBell.css";
+import { useSalidaAnimada } from "../../hooks/useSalidaAnimada";
 
 /* Estilos con Tailwind (ver docs/tailwind.md). Las clases notificaciones-bell__*
    que quedan son ganchos de reglas sin capa de otros archivos: __boton,
    __cerrar y __push-toggle (alto táctil de 44px, responsive.css) y __panel
-   (solo fundido con movimiento reducido, motion.css). La animación de
-   entrada (@keyframes) sigue en NotificacionesBell.css. */
+   (ya sin regla en motion.css). El panel baja desde la campana y crece
+   desde el 96 %, y al cerrarse sube y se desvanece (120 ms); los @keyframes
+   (surgir-abajo, desvanecer-arriba) están en motion.css y con movimiento
+   reducido quedan en un fundido. */
 const BOTON = `notificaciones-bell__boton relative flex size-9 cursor-pointer items-center justify-center rounded-[50%] border border-border
-  [background:var(--paper)] text-muted [transition:background-color_0.15s_ease,border-color_0.15s_ease,color_0.15s_ease]
-  hover:border-accion hover:[background:var(--accion-tint)] hover:text-accion-dark`;
+  [background:var(--paper)] text-muted
+  [transition:background-color_var(--duracion-1)_var(--curva-estandar),border-color_var(--duracion-1)_var(--curva-estandar),color_var(--duracion-1)_var(--curva-estandar),scale_var(--duracion-pulsado)_var(--curva-salida)]
+  hover:border-accion hover:[background:var(--accion-tint)] hover:text-accion-dark active:scale-(--mov-pulsado)`;
 const BADGE = `absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-[999px] border-2 border-card
   [background:var(--danger)] px-1 py-0 text-xs font-bold text-on-accent`;
 const PANEL = `notificaciones-bell__panel absolute top-[46px] right-0 z-(--z-bell-panel) w-[320px] max-w-[88vw] origin-top-right
-  overflow-hidden rounded-lg border border-border [background:var(--card)] [box-shadow:var(--shadow-lg)]
-  [animation:bell-panel-entrar_0.18s_var(--ease-out)]`;
+  overflow-hidden rounded-lg border border-border [background:var(--card)] [box-shadow:var(--sombra-2)]
+  animate-[surgir-abajo_var(--duracion-3)_var(--curva-salida)_both]`;
+const PANEL_SALIDA = "pointer-events-none [&&]:animate-[desvanecer-arriba_var(--duracion-salida)_var(--curva-acelera)_both]";
 const HEADER = `flex items-center justify-between border-b border-b-border px-4 py-3 font-display text-[15px] font-bold text-text`;
-const CERRAR = `notificaciones-bell__cerrar flex cursor-pointer rounded-[4px] [background:none] p-1 text-muted [border:none]
+const CERRAR = `notificaciones-bell__cerrar flex cursor-pointer rounded-sm [background:none] p-1 text-muted [border:none]
   hover:[background:var(--paper)] hover:text-text`;
 // Bordes por lado (no "border: none" + "border-bottom"): así no hay dos
 // clases que toquen la misma propiedad.
@@ -36,7 +40,7 @@ const SOLO_LINEA_ABAJO = "[border-top:none] [border-right:none] [border-bottom:1
 const PUSH = `notificaciones-bell__push-toggle block w-full [background:var(--accion-tint)] px-4 py-2.5 text-left text-[12.5px]
   font-semibold text-accion ${SOLO_LINEA_ABAJO} disabled:opacity-60`;
 const ITEM = `flex w-full cursor-pointer gap-3 [background:transparent] px-4 py-3 text-left [color:inherit] [font:inherit]
-  ${SOLO_LINEA_ABAJO} [transition:background_0.12s_ease] last:[border-bottom:none] hover:[background:var(--paper)]`;
+  ${SOLO_LINEA_ABAJO} [transition:background-color_var(--duracion-1)_var(--curva-estandar)] last:[border-bottom:none] hover:[background:var(--paper)]`;
 const ICONO_POR_SEVERIDAD = { vencido: "text-danger-dark", hoy: "text-danger-dark", porvencer: "text-volt-dark" };
 
 function iconoDe(tipo) {
@@ -54,6 +58,7 @@ export default function NotificacionesBell() {
   const push = usePushNotifications();
   const navigate = useNavigate();
   const wrapRef = useRef(null);
+  const { montado, saliendo } = useSalidaAnimada(abierto);
 
   useEffect(() => {
     function handleClickFuera(e) {
@@ -83,8 +88,8 @@ export default function NotificacionesBell() {
         )}
       </button>
 
-      {abierto && (
-        <div className={PANEL}>
+      {montado && (
+        <div className={`${PANEL} ${saliendo ? PANEL_SALIDA : ""}`} inert={saliendo || undefined}>
           <div className={HEADER}>
             <span>Notificaciones</span>
             <button className={CERRAR} onClick={() => setAbierto(false)} aria-label="Cerrar">

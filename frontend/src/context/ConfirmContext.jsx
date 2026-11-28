@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 import ConfirmDialog from "../components/shared/ConfirmDialog";
+import { useSalidaAnimada } from "../hooks/useSalidaAnimada";
 
 const ConfirmContext = createContext(null);
 
@@ -12,13 +13,20 @@ function normalizar(mensajeUOpciones, opciones) {
 export function ConfirmProvider({ children }) {
   const [dialogo, setDialogo] = useState(null);
   const resolverRef = useRef(null);
+  // Al responder, el diálogo se dibuja 120 ms más con la animación de
+  // salida (sin foco ni clics) con su último contenido. Cada diálogo nuevo
+  // lleva su número (key): no hereda lo escrito ni el error del anterior.
+  const { montado, saliendo } = useSalidaAnimada(dialogo !== null);
+  const [ultimo, setUltimo] = useState(null);
+  const numeroRef = useRef(0);
 
   const abrir = useCallback((config) => {
     return new Promise((resolve) => {
       // Si había otro diálogo abierto, se da por cancelado.
       if (resolverRef.current) resolverRef.current(false);
       resolverRef.current = resolve;
-      setDialogo(config);
+      numeroRef.current += 1;
+      setDialogo({ ...config, numero: numeroRef.current });
     });
   }, []);
 
@@ -66,10 +74,13 @@ export function ConfirmProvider({ children }) {
     setDialogo(null);
   }, []);
 
+  if (dialogo && dialogo !== ultimo) setUltimo(dialogo);
+  const mostrado = montado ? dialogo || ultimo : null;
+
   return (
     <ConfirmContext.Provider value={{ confirmar, alertar }}>
       {children}
-      {dialogo && <ConfirmDialog {...dialogo} onResolver={responder} />}
+      {mostrado && <ConfirmDialog key={mostrado.numero} {...mostrado} saliendo={saliendo} onResolver={responder} />}
     </ConfirmContext.Provider>
   );
 }

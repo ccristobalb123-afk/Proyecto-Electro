@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useSalidaAnimada } from "../../hooks/useSalidaAnimada";
 import { IconClose } from "../icons/Icons";
 import { useBloquearScroll } from "../../hooks/useBloquearScroll";
 import "./Modal.css";
@@ -7,6 +8,8 @@ import { urlMiniatura } from "../../utils/fotosEquipo";
 
 // Clases que quedan como gancho de otras reglas (no dan estilo por sí solas):
 // - modal-overlay y open: ToastContainer.css (body:has(.modal-overlay.open)).
+//   Mientras el modal sale (120 ms) ya no lleva "open": el aviso de
+//   "Guardado" aparece sin esperar a que termine la animación.
 // - modal--{variant}: motion.css (seguridad).
 // - modal-electro: responsive.css (.modal-electro .form-row…).
 // - modal-cuerpo: ModalNuevoGasto.jsx (documento del gasto atenuado mientras se guarda).
@@ -16,15 +19,25 @@ import { urlMiniatura } from "../../utils/fotosEquipo";
 
 // Fondo oscuro. En celular deja un margen alrededor del modal (y respeta la
 // muesca); en celular horizontal (apaisado:, poca altura), uno más chico.
-const FONDO = `modal-overlay open fixed inset-0 z-(--z-modal) flex items-center justify-center
+const FONDO = `modal-overlay fixed inset-0 z-(--z-modal) flex items-center justify-center
   max-md:px-3 max-md:pt-[max(var(--space-3),env(safe-area-inset-top))] max-md:pb-[max(var(--space-3),env(safe-area-inset-bottom))]
   apaisado:px-2 apaisado:pt-[max(var(--space-2),env(safe-area-inset-top))] apaisado:pb-[max(var(--space-2),env(safe-area-inset-bottom))]`;
 const FONDO_COLOR = "[background:color-mix(in_srgb,var(--ink-2)_50%,transparent)]";
 
+// Entrada y salida (formulario; las variantes tienen su propia entrada):
+// la caja sube 4 px y crece desde el 96 % con un fundido, y sale más rápido
+// de la misma forma. Los @keyframes (surgir, desvanecer, fade-in, fade-out)
+// están en motion.css y con movimiento reducido quedan en un fundido.
+// [&&]: la salida le gana a la animación de entrada de cualquier variante.
+const FONDO_ENTRADA = "animate-[fade-in_var(--duracion-3)_var(--curva-salida)_both]";
+const CAJA_ENTRADA = "animate-[surgir_var(--duracion-3)_var(--curva-salida)_both]";
+const FONDO_SALIDA = "pointer-events-none [&&]:animate-[fade-out_var(--duracion-salida)_var(--curva-acelera)_both]";
+const CAJA_SALIDA = "[&&]:animate-[desvanecer_var(--duracion-salida)_var(--curva-acelera)_both]";
+
 // La caja del modal. En celular usa todo el ancho y el alto disponibles.
 // El ancho va en dos constantes (normal y wide) para no poner dos w- en el
 // mismo elemento.
-const CAJA = "modal-electro rounded-[14px] [background:var(--card)] overscroll-contain focus:[outline:none]";
+const CAJA = "modal-electro rounded-lg [background:var(--card)] [box-shadow:var(--sombra-2)] overscroll-contain focus:[outline:none]";
 const CAJA_FORMULARIO = `max-w-[92vw] max-h-[88vh] supports-[max-height:88dvh]:max-h-[88dvh] overflow-y-auto px-7 py-[26px]
   max-md:w-full max-md:max-w-full max-md:px-4
   apaisado:max-h-full apaisado:px-6 apaisado:py-[18px]`;
@@ -42,7 +55,7 @@ const FONDO_SEGURIDAD = "[animation:modal-seguridad-fondo_150ms_ease-out_both] m
 const CAJA_SEGURIDAD = `relative [animation:modal-seguridad-entrada_200ms_var(--ease-out)_both]
   before:absolute before:top-0 before:right-7 before:left-7 before:h-0.5 before:origin-left before:[background:var(--volt)]
   before:[animation:modal-seguridad-trazo_300ms_var(--ease-out)_120ms_both]
-  max-md:max-h-[92vh] max-md:supports-[max-height:92dvh]:max-h-[92dvh] max-md:rounded-[16px_16px_0_0]
+  max-md:max-h-[92vh] max-md:supports-[max-height:92dvh]:max-h-[92dvh] max-md:rounded-[var(--radio-l)_var(--radio-l)_0_0]
   max-md:pt-5 max-md:pb-[max(26px,env(safe-area-inset-bottom))] max-md:[animation:modal-seguridad-hoja_280ms_var(--ease-out)_both]`;
 
 // Variante «visor» (VisorArchivo: fotos y PDFs): casi toda la pantalla en
@@ -82,6 +95,16 @@ const CUERPO = `modal-cuerpo contents
 export function Modal({ open, title, subtitle, onClose, children, wide, variant, ocupado = false }) {
   const tituloId = useId();
   const dialogRef = useRef(null);
+  // Al cerrar, el modal se dibuja 120 ms más con la animación de salida
+  // (sin foco, sin clics, sin aria-modal) y con el último contenido que
+  // tuvo abierto: el padre puede haber vaciado ya sus datos.
+  const { montado, saliendo } = useSalidaAnimada(open);
+  // (Estado ajustado durante el render, no un ref: el render siguiente
+  // tiene las mismas props y no vuelve a cambiar.)
+  const [ultimo, setUltimo] = useState(null);
+  if (open && (ultimo?.children !== children || ultimo.title !== title || ultimo.subtitle !== subtitle)) {
+    setUltimo({ title, subtitle, children });
+  }
 
   // onClose casi siempre es una función nueva en cada render del padre
   // (una arrow function inline) — si el efecto de abajo dependiera
@@ -160,23 +183,31 @@ export function Modal({ open, title, subtitle, onClose, children, wide, variant,
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!montado) return null;
+  const contenido = open || !ultimo ? { title, subtitle, children } : ultimo;
   const esSeguridad = variant === "seguridad";
   const esVisor = variant === "visor";
+  const esFormulario = !esSeguridad && !esVisor;
+  const animacionFondo = saliendo ? `${FONDO_SALIDA}` : `open ${esFormulario ? FONDO_ENTRADA : ""}`;
+  const animacionCaja = saliendo ? CAJA_SALIDA : esFormulario ? CAJA_ENTRADA : "";
   return (
-    <div className={`${FONDO} ${esVisor ? FONDO_VISOR : FONDO_COLOR} ${esSeguridad ? FONDO_SEGURIDAD : ""}`} onClick={cerrar}>
+    <div
+      className={`${FONDO} ${esVisor ? FONDO_VISOR : FONDO_COLOR} ${esSeguridad ? FONDO_SEGURIDAD : ""} ${animacionFondo}`}
+      onClick={cerrar}
+      inert={saliendo || undefined}
+    >
       <div
         ref={dialogRef}
         role="dialog"
-        aria-modal="true"
+        aria-modal={saliendo ? undefined : "true"}
         aria-labelledby={tituloId}
         aria-busy={ocupado || undefined}
         tabIndex={-1}
-        className={`${CAJA} ${esVisor ? CAJA_VISOR : `${CAJA_FORMULARIO} ${wide ? ANCHO_WIDE : ANCHO} ${esSeguridad ? CAJA_SEGURIDAD : CAJA_MOVIL}`} ${variant ? `modal--${variant}` : ""}`}
+        className={`${CAJA} ${esVisor ? CAJA_VISOR : `${CAJA_FORMULARIO} ${wide ? ANCHO_WIDE : ANCHO} ${esSeguridad ? CAJA_SEGURIDAD : CAJA_MOVIL}`} ${variant ? `modal--${variant}` : ""} ${animacionCaja}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={`${ENCABEZADO} ${esVisor ? "mb-3" : "mb-1"}`}>
-          <h2 id={tituloId} className={`${TITULO} ${esVisor ? TITULO_VISOR : TITULO_TAMANO} ${esSeguridad ? "tracking-[-0.01em]" : ""}`}>{title}</h2>
+          <h2 id={tituloId} className={`${TITULO} ${esVisor ? TITULO_VISOR : TITULO_TAMANO} ${esSeguridad ? "tracking-[-0.01em]" : ""}`}>{contenido.title}</h2>
           {/* Un modal sin onClose (ej. cambio de contraseña obligatorio) no se puede cerrar: sin botón */}
           {onClose && (
             <button className={CERRAR} onClick={cerrar} type="button" aria-label="Cerrar" disabled={ocupado}>
@@ -184,10 +215,10 @@ export function Modal({ open, title, subtitle, onClose, children, wide, variant,
             </button>
           )}
         </div>
-        {subtitle && <p className={SUBTITULO}>{subtitle}</p>}
+        {contenido.subtitle && <p className={SUBTITULO}>{contenido.subtitle}</p>}
         {/* Propaga "disabled" a todos los campos y botones (Cancelar incluido). */}
         <fieldset className={CUERPO} disabled={ocupado}>
-          {children}
+          {contenido.children}
         </fieldset>
       </div>
     </div>
@@ -356,7 +387,7 @@ export function MiniaturasFotos({ titulo, fotos, onVerFoto }) {
       <span className="text-xs font-semibold text-muted">{titulo}</span>
       <div className="flex flex-wrap gap-1.5">
         {fotos.map((url, i) => (
-          <button key={url} type="button" className="h-12 w-16 cursor-zoom-in overflow-hidden rounded-[6px] border border-border [background:var(--paper)] p-0" onClick={() => onVerFoto(url)} aria-label={`${titulo}: ampliar foto ${i + 1}`}>
+          <button key={url} type="button" className="h-12 w-16 cursor-zoom-in overflow-hidden rounded-sm border border-border [background:var(--paper)] p-0" onClick={() => onVerFoto(url)} aria-label={`${titulo}: ampliar foto ${i + 1}`}>
             <img className="block h-full w-full object-cover" src={urlMiniatura(url)} alt="" loading="lazy" decoding="async" />
           </button>
         ))}

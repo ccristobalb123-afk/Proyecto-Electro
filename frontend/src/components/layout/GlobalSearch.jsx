@@ -5,6 +5,7 @@ import * as equiposService from "../../services/equiposService";
 import * as vehiculosService from "../../services/vehiculosService";
 import * as contratosService from "../../services/contratosService";
 import { useDebounce } from "../../hooks/useDebounce";
+import { useSalidaAnimada } from "../../hooks/useSalidaAnimada";
 
 /* Estilos con Tailwind (ver docs/tailwind.md). "search" y "global-search"
    son ganchos de responsive.css (alto táctil de 44px de la caja y del
@@ -15,15 +16,21 @@ const CAJA = `search global-search relative flex w-[260px] items-center gap-2 ro
   [background:var(--paper)] px-3 py-2
   focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accion max-md:hidden`;
 const CAMPO = "w-full [background:none] text-[13px] [border:none]";
-const PANEL = `absolute top-[calc(100%+8px)] left-0 z-(--z-dropdown-menu) max-h-[360px] w-[320px] max-w-[88vw]
-  overflow-y-auto overscroll-contain rounded border border-border [background:var(--card)] p-2 [box-shadow:var(--shadow-md)]`;
+// El desplegable baja desde el campo y crece desde el 96 %, y al cerrarse
+// sube y se desvanece en 120 ms (motion.css; con movimiento reducido, solo
+// fundido). Mientras sale ya no recibe clics (inert).
+const PANEL = `absolute top-[calc(100%+8px)] left-0 z-(--z-dropdown-menu) max-h-[360px] w-[320px] max-w-[88vw] origin-top-left
+  overflow-y-auto overscroll-contain rounded border border-border [background:var(--card)] p-2 [box-shadow:var(--sombra-2)]
+  animate-[surgir-abajo_var(--duracion-3)_var(--curva-salida)_both]`;
+const PANEL_SALIDA = "pointer-events-none [&&]:animate-[desvanecer-arriba_var(--duracion-salida)_var(--curva-acelera)_both]";
 const VACIO = "m-0 px-2 py-2.5 text-[13px] text-muted";
 // [&+&]: un grupo que sigue a otro grupo lleva la línea de separación.
 const GRUPO = "flex flex-col [&+&]:mt-1.5 [&+&]:border-t [&+&]:border-t-border [&+&]:pt-1.5";
 const GRUPO_TITULO = "px-2 py-1 text-xs font-bold tracking-[0.04em] text-muted-2 uppercase";
 // La opción elegida con las flechas lleva el mismo fondo que hover y foco.
 const opcion = (activa) =>
-  `block w-full rounded-[6px] p-2 text-left text-[13px] text-text [border:none]
+  `block w-full rounded-sm p-2 text-left text-[13px] text-text [border:none]
+  [transition:background-color_var(--duracion-1)_var(--curva-estandar)]
   ${activa ? "[background:var(--paper)]" : "[background:none]"}
   hover:[background:var(--paper)] focus-visible:[background:var(--paper)]`;
 
@@ -40,6 +47,13 @@ export default function GlobalSearch() {
   const queryDebounced = useDebounce(query, 300);
   const navigate = useNavigate();
   const contenedorRef = useRef(null);
+  // Al cerrarse, el desplegable se dibuja 120 ms más con los últimos
+  // resultados (el estado ya es null).
+  const { montado, saliendo } = useSalidaAnimada(!!resultados);
+  const [ultimos, setUltimos] = useState(null);
+  if (resultados && (ultimos?.resultados !== resultados || ultimos.query !== query || ultimos.buscando !== buscando)) {
+    setUltimos({ resultados, query, buscando });
+  }
 
   useEffect(() => {
     if (queryDebounced.trim().length < 2) {
@@ -121,8 +135,9 @@ export default function GlobalSearch() {
     }
   }
 
-  const hayResultados =
-    resultados && (resultados.equipos.length || resultados.vehiculos.length || resultados.contratos.length);
+  const vista = resultados ? { resultados, query, buscando } : ultimos;
+  const vistaConResultados =
+    vista && (vista.resultados.equipos.length || vista.resultados.vehiculos.length || vista.resultados.contratos.length);
 
   return (
     <div className={CAJA} ref={contenedorRef}>
@@ -141,15 +156,20 @@ export default function GlobalSearch() {
         aria-activedescendant={indiceActivo >= 0 ? opciones[indiceActivo]?.id : undefined}
       />
 
-      {resultados && (
-        <div className={PANEL} id="global-search-resultados" role="listbox">
-          {buscando && <p className={VACIO}>Buscando...</p>}
-          {!buscando && !hayResultados && <p className={VACIO}>Sin resultados para "{query}"</p>}
+      {montado && vista && (
+        <div
+          className={`${PANEL} ${saliendo ? PANEL_SALIDA : ""}`}
+          id={saliendo ? undefined : "global-search-resultados"}
+          role="listbox"
+          inert={saliendo || undefined}
+        >
+          {vista.buscando && <p className={VACIO}>Buscando...</p>}
+          {!vista.buscando && !vistaConResultados && <p className={VACIO}>Sin resultados para "{vista.query}"</p>}
 
-          {resultados.equipos.length > 0 && (
+          {vista.resultados.equipos.length > 0 && (
             <div className={GRUPO}>
               <span className={GRUPO_TITULO}>Equipos</span>
-              {resultados.equipos.map((eq) => {
+              {vista.resultados.equipos.map((eq) => {
                 const id = `gs-eq-${eq.id}`;
                 return (
                   <button
@@ -168,10 +188,10 @@ export default function GlobalSearch() {
             </div>
           )}
 
-          {resultados.vehiculos.length > 0 && (
+          {vista.resultados.vehiculos.length > 0 && (
             <div className={GRUPO}>
               <span className={GRUPO_TITULO}>Vehículos</span>
-              {resultados.vehiculos.map((v) => {
+              {vista.resultados.vehiculos.map((v) => {
                 const id = `gs-veh-${v.id}`;
                 return (
                   <button
@@ -190,10 +210,10 @@ export default function GlobalSearch() {
             </div>
           )}
 
-          {resultados.contratos.length > 0 && (
+          {vista.resultados.contratos.length > 0 && (
             <div className={GRUPO}>
               <span className={GRUPO_TITULO}>Contratos</span>
-              {resultados.contratos.map((c) => {
+              {vista.resultados.contratos.map((c) => {
                 const id = `gs-con-${c.id}`;
                 return (
                   <button
