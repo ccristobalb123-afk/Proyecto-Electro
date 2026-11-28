@@ -13,7 +13,7 @@ import { urlMiniatura } from "../../utils/fotosEquipo";
 // - modal--{variant}: motion.css (seguridad).
 // - modal-electro: responsive.css (.modal-electro .form-row…).
 // - modal-cuerpo: ModalNuevoGasto.jsx (documento del gasto atenuado mientras se guarda).
-// Las variantes («seguridad», «visor») cambian propiedades que la base
+// Las variantes («seguridad», «hoja», «visor») cambian propiedades que la base
 // también fija: por eso cada una tiene su constante y no se suman dos clases
 // de la misma propiedad en un elemento.
 
@@ -57,6 +57,20 @@ const CAJA_SEGURIDAD = `relative [animation:modal-seguridad-entrada_200ms_var(--
   before:[animation:modal-seguridad-trazo_300ms_var(--ease-out)_120ms_both]
   max-md:max-h-[92vh] max-md:supports-[max-height:92dvh]:max-h-[92dvh] max-md:rounded-[var(--radio-l)_var(--radio-l)_0_0]
   max-md:pt-5 max-md:pb-[max(26px,env(safe-area-inset-bottom))] max-md:[animation:modal-seguridad-hoja_280ms_var(--ease-out)_both]`;
+
+// Variante «hoja» (filtros de los listados): en celular, una hoja inferior
+// a todo el ancho, al alcance del pulgar, que sube desde el borde de abajo
+// y baja al cerrarse (@keyframes hoja-subir / hoja-bajar en motion.css);
+// con movimiento reducido, solo fundido. En tablet y escritorio es el
+// modal de siempre. El fondo pierde su margen en celular (la hoja va
+// pegada al borde): [&&] le gana al margen de FONDO.
+const FONDO_HOJA = "max-md:items-end max-md:[&&]:p-0";
+const CAJA_HOJA = `max-md:max-h-[85vh] max-md:supports-[max-height:85dvh]:max-h-[85dvh] max-md:rounded-[var(--radio-l)_var(--radio-l)_0_0]
+  max-md:pt-5 max-md:pb-[max(20px,env(safe-area-inset-bottom))]`;
+const CAJA_HOJA_ENTRADA = `max-md:animate-[hoja-subir_var(--duracion-3)_var(--curva-salida)_both]
+  max-md:motion-reduce:animate-[fade-in_var(--duracion-3)_var(--curva-salida)_both]`;
+const CAJA_HOJA_SALIDA = `max-md:[&&]:animate-[hoja-bajar_var(--duracion-salida)_var(--curva-acelera)_both]
+  max-md:motion-reduce:[&&]:animate-[fade-out_var(--duracion-salida)_var(--curva-acelera)_both]`;
 
 // Variante «visor» (VisorArchivo: fotos y PDFs): casi toda la pantalla en
 // escritorio y la pantalla completa en celular, sin scroll (la imagen se
@@ -187,12 +201,18 @@ export function Modal({ open, title, subtitle, onClose, children, wide, variant,
   const contenido = open || !ultimo ? { title, subtitle, children } : ultimo;
   const esSeguridad = variant === "seguridad";
   const esVisor = variant === "visor";
+  const esHoja = variant === "hoja";
   const esFormulario = !esSeguridad && !esVisor;
   const animacionFondo = saliendo ? `${FONDO_SALIDA}` : `open ${esFormulario ? FONDO_ENTRADA : ""}`;
-  const animacionCaja = saliendo ? CAJA_SALIDA : esFormulario ? CAJA_ENTRADA : "";
+  const animacionCaja = saliendo
+    ? `${CAJA_SALIDA} ${esHoja ? CAJA_HOJA_SALIDA : ""}`
+    : esFormulario
+      ? `${CAJA_ENTRADA} ${esHoja ? CAJA_HOJA_ENTRADA : ""}`
+      : "";
+  const cajaMovil = esSeguridad ? CAJA_SEGURIDAD : esHoja ? CAJA_HOJA : CAJA_MOVIL;
   return (
     <div
-      className={`${FONDO} ${esVisor ? FONDO_VISOR : FONDO_COLOR} ${esSeguridad ? FONDO_SEGURIDAD : ""} ${animacionFondo}`}
+      className={`${FONDO} ${esVisor ? FONDO_VISOR : FONDO_COLOR} ${esSeguridad ? FONDO_SEGURIDAD : ""} ${esHoja ? FONDO_HOJA : ""} ${animacionFondo}`}
       onClick={cerrar}
       inert={saliendo || undefined}
     >
@@ -203,7 +223,7 @@ export function Modal({ open, title, subtitle, onClose, children, wide, variant,
         aria-labelledby={tituloId}
         aria-busy={ocupado || undefined}
         tabIndex={-1}
-        className={`${CAJA} ${esVisor ? CAJA_VISOR : `${CAJA_FORMULARIO} ${wide ? ANCHO_WIDE : ANCHO} ${esSeguridad ? CAJA_SEGURIDAD : CAJA_MOVIL}`} ${variant ? `modal--${variant}` : ""} ${animacionCaja}`}
+        className={`${CAJA} ${esVisor ? CAJA_VISOR : `${CAJA_FORMULARIO} ${wide ? ANCHO_WIDE : ANCHO} ${cajaMovil}`} ${variant ? `modal--${variant}` : ""} ${animacionCaja}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={`${ENCABEZADO} ${esVisor ? "mb-3" : "mb-1"}`}>

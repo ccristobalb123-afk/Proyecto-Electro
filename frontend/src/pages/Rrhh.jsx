@@ -15,14 +15,16 @@ import { ETIQUETA_TARJETA } from "../components/shared/clasesTarjeta";
 const DETALLE = "mt-1 grid grid-cols-[repeat(2,1fr)] gap-x-[18px] gap-y-3.5";
 const DETALLE_DATO = "flex flex-col gap-[3px]";
 const DETALLE_VALOR = "m-0 text-[13.5px] font-semibold text-text";
-import { useLocation } from "react-router-dom";
+import BarraFiltros from "../components/shared/BarraFiltros";
+import { useClaveDeEnlace } from "../hooks/useFiltrosEnUrl";
 
-// Si se llega con otros parámetros (?tab=…&q=…) estando ya en esta
-// página — por ejemplo, tocando un aviso en la campana —, se vuelve a
-// montar para abrir la pestaña y el filtro del aviso.
+// Si llega un enlace con otros parámetros estando ya en esta página (un
+// aviso de la campana, el buscador global, «atrás»), se vuelve a montar
+// para abrir la pestaña y los filtros del enlace. Los cambios de filtro de
+// la propia página (que también van a la URL) no la vuelven a montar.
 export default function RrhhConEnlace() {
-  const { search } = useLocation();
-  return <Rrhh key={search} />;
+  const clave = useClaveDeEnlace();
+  return <Rrhh key={clave} />;
 }
 
 function Rrhh() {
@@ -61,31 +63,25 @@ function Rrhh() {
         </button>
       </div>
 
-      <div className="filters">
-        <div className="search">
-          <label htmlFor="buscar-rrhh" className="sr-only">{r.tab === "cursos" ? "Buscar trabajador o curso" : "Buscar trabajador"}</label>
-          <input
-            id="buscar-rrhh"
-            type="search"
-            placeholder={r.tab === "cursos" ? "Buscar trabajador, código o curso..." : "Buscar trabajador..."}
-            value={r.busqueda}
-            onChange={(e) => r.setBusqueda(e.target.value)}
-          />
-        </div>
-        <select value={r.filtroEmpresa} onChange={(e) => r.setFiltroEmpresa(e.target.value)} aria-label="Filtrar por empresa">
-          <option value="">Todas las empresas</option>
-          <option value="corevex">CorevexSAC</option>
-          <option value="electro">ElectroSAC</option>
-        </select>
-        <select value={r.filtroEstado} onChange={(e) => r.setFiltroEstado(e.target.value)} aria-label="Filtrar por estado">
-          <option value="">Todos los estados</option>
-          {Object.entries(ESTADO_LABEL).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <BarraFiltros
+        busqueda={{
+          id: "buscar-rrhh",
+          etiqueta: r.tab === "cursos" ? "Buscar trabajador o curso" : "Buscar trabajador",
+          placeholder: r.tab === "cursos" ? "Buscar trabajador, código o curso..." : "Buscar trabajador...",
+          valor: r.busqueda,
+          onCambio: r.setBusqueda,
+        }}
+        filtros={[
+          {
+            id: "empresa", etiqueta: "Empresa", todos: "Todas las empresas", valor: r.filtroEmpresa, onCambio: r.setFiltroEmpresa,
+            opciones: [{ valor: "corevex", texto: "CorevexSAC" }, { valor: "electro", texto: "ElectroSAC" }],
+          },
+          {
+            id: "estado", etiqueta: "Estado", todos: "Todos los estados", valor: r.filtroEstado, onCambio: r.setFiltroEstado,
+            opciones: Object.entries(ESTADO_LABEL).map(([valor, texto]) => ({ valor, texto })),
+          },
+        ]}
+      />
 
       <div id="panel-rrhh" role="tabpanel" aria-labelledby={r.tab === "contratos" ? "tab-contratos" : "tab-cursos"}>
         {r.tab === "cursos" ? (

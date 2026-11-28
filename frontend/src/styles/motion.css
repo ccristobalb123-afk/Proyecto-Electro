@@ -92,6 +92,22 @@
   }
 }
 
+/* Hoja inferior (variante «hoja» del modal, en celular): sube desde el
+   borde de abajo y baja al cerrarse. Se desplaza su propio alto, así que no
+   lee --mov-*: con movimiento reducido el modal usa fade-in / fade-out en
+   su lugar (clases motion-reduce: en Modal.jsx). */
+@keyframes hoja-subir {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes hoja-bajar {
+  to {
+    transform: translateY(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* La campana y los avisos emergentes ya no necesitan regla: sus
      animaciones (surgir…, deslizar…) leen --mov-*, que acá valen «nada».

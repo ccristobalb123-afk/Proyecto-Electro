@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AppShell } from "../components/layout/AppShell";
-import { IconPlus } from "../components/icons/Icons";
+import { IconChevronDown, IconPlus } from "../components/icons/Icons";
 import { ESTADOS_EQUIPO } from "../services/equiposService";
 import { TIPOS_UNIDAD } from "../services/vehiculosService";
 import { useOperacionesManager } from "../hooks/useOperacionesManager";
@@ -20,22 +20,18 @@ import ModalDocumentos from "../components/operaciones/ModalDocumentos";
 import ModalTiposEquipo from "../components/operaciones/ModalTiposEquipo";
 import AsignacionesPanel from "../components/operaciones/AsignacionesPanel";
 import "../components/operaciones/EquiposCards.css";
-import { useLocation } from "react-router-dom";
 import { PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL, PESTANAS } from "../components/shared/clasesPestanas";
+import BarraFiltros from "../components/shared/BarraFiltros";
+import MenuAcciones from "../components/shared/MenuAcciones";
+import { useClaveDeEnlace } from "../hooks/useFiltrosEnUrl";
 
-// "Tipos de equipo", a la derecha sobre las tarjetas. El botón queda
-// directamente sobre --fondo-pagina: con --border (1.15:1) su contorno no
-// llegaba a 3:1; --border-control da 3.0:1 y el hover (--electro) 3.3:1. El
-// hover se repite acá porque border-control le gana al de .btn-outline-sm.
-const BARRA_EQUIPOS = "mx-0 -mt-1.5 mb-3.5 flex justify-end";
-const BOTON_TIPOS = "btn-outline-sm border-control hover:border-electro";
-
-// Si se llega con otros parámetros (?tab=…&q=…) estando ya en esta
-// página — por ejemplo, tocando un aviso en la campana —, se vuelve a
-// montar para abrir la pestaña y el filtro del aviso.
+// Si llega un enlace con otros parámetros estando ya en esta página (un
+// aviso de la campana, el buscador global, «atrás»), se vuelve a montar
+// para abrir la pestaña y los filtros del enlace. Los cambios de filtro de
+// la propia página (que también van a la URL) no la vuelven a montar.
 export default function OperacionesConEnlace() {
-  const { search } = useLocation();
-  return <Operaciones key={search} />;
+  const clave = useClaveDeEnlace();
+  return <Operaciones key={clave} />;
 }
 
 function Operaciones() {
@@ -47,11 +43,32 @@ function Operaciones() {
     <AppShell
       title="Operaciones"
       topbarExtra={
-        o.tab !== "asignaciones" && (
-          <button className="btn-primary" onClick={o.openNuevo} type="button">
+        // En Equipos, el «+» es un menú: «Nuevo equipo» y «Tipos de equipo»
+        // (antes un botón con una fila entera para él sobre las tarjetas).
+        // Los mismos permisos de antes: lo ve quien entra a Operaciones; lo
+        // que cada uno puede hacer en Tipos de equipo lo decide ese modal.
+        o.tab === "equipos" ? (
+          <MenuAcciones
+            claseBoton="btn-primary"
+            etiqueta="Nuevo equipo o tipos de equipo"
+            opciones={[
+              { texto: "Nuevo equipo", icono: IconPlus, onSelect: o.openNuevo },
+              { texto: "Tipos de equipo", descripcion: "Crear o gestionar los tipos", onSelect: () => setTiposAbierto(true) },
+            ]}
+          >
             <IconPlus width={15} height={15} />
-            <span className="topbar-accion-texto">{o.tab === "equipos" ? "Nuevo equipo" : "Nuevo vehículo"}</span>
-          </button>
+            <span className="topbar-accion-texto inline-flex items-center gap-1.5">
+              Nuevo
+              <IconChevronDown width={14} height={14} />
+            </span>
+          </MenuAcciones>
+        ) : (
+          o.tab === "vehiculos" && (
+            <button className="btn-primary" onClick={o.openNuevo} type="button">
+              <IconPlus width={15} height={15} />
+              <span className="topbar-accion-texto">Nuevo vehículo</span>
+            </button>
+          )
         )
       }
     >
@@ -88,66 +105,37 @@ function Operaciones() {
         </button>
       </div>
 
-      <div className="filters">
-        <div className="search">
-          <label htmlFor="buscar-operaciones" className="sr-only">
-            {{ equipos: "Buscar código, serial, tipo, placa o persona", vehiculos: "Buscar placa", asignaciones: "Buscar persona o placa" }[o.tab]}
-          </label>
-          <input
-            id="buscar-operaciones"
-            type="search"
-            placeholder={{ equipos: "Buscar código, serial, tipo, placa o persona...", vehiculos: "Buscar placa...", asignaciones: "Buscar persona, DNI o placa..." }[o.tab]}
-            value={o.busqueda}
-            onChange={(e) => o.setBusqueda(e.target.value)}
-          />
-        </div>
-        {o.tab !== "asignaciones" && (
-          <select value={o.filtroEmpresa} onChange={(e) => o.setFiltroEmpresa(e.target.value)} aria-label="Filtrar por empresa">
-            <option value="">Todas las empresas</option>
-            <option value="corevex">CorevexSAC</option>
-            <option value="electro">ElectroSAC</option>
-          </select>
-        )}
-        {o.tab === "asignaciones" && (
-          <select value={o.filtroDestinatario} onChange={(e) => o.setFiltroDestinatario(e.target.value)} aria-label="Mostrar personas, camiones o todos">
-            <option value="">Personas y camiones</option>
-            <option value="persona">Solo personas</option>
-            <option value="camion">Solo camiones</option>
-          </select>
-        )}
-        {o.tab === "equipos" && (
-          <select value={o.filtroCategoria} onChange={(e) => o.setFiltroCategoria(e.target.value)} aria-label="Filtrar por tipo de equipo">
-            <option value="">Todos los tipos</option>
-            {o.tipos.map((t) => (
-              <option key={t.nombre} value={t.nombre}>{t.nombre}</option>
-            ))}
-          </select>
-        )}
-        {o.tab === "equipos" && (
-          <select value={o.filtroEstadoEquipo} onChange={(e) => o.setFiltroEstadoEquipo(e.target.value)} aria-label="Filtrar por estado">
-            <option value="">Todos los estados</option>
-            {Object.entries(ESTADOS_EQUIPO).map(([valor, label]) => (
-              <option key={valor} value={valor}>{label}</option>
-            ))}
-          </select>
-        )}
-        {o.tab === "vehiculos" && (
-          <select value={o.filtroTipoUnidad} onChange={(e) => o.setFiltroTipoUnidad(e.target.value)} aria-label="Filtrar por tipo de unidad">
-            <option value="">Todos los tipos</option>
-            {TIPOS_UNIDAD.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      {o.tab === "equipos" && (
-        <div className={BARRA_EQUIPOS}>
-          <button className={BOTON_TIPOS} type="button" onClick={() => setTiposAbierto(true)}>
-            Tipos de equipo
-          </button>
-        </div>
-      )}
+      <BarraFiltros
+        busqueda={{
+          id: "buscar-operaciones",
+          etiqueta: { equipos: "Buscar código, serial, tipo, placa o persona", vehiculos: "Buscar placa", asignaciones: "Buscar persona o placa" }[o.tab],
+          placeholder: { equipos: "Buscar código, serial, tipo, placa o persona...", vehiculos: "Buscar placa...", asignaciones: "Buscar persona, DNI o placa..." }[o.tab],
+          valor: o.busqueda,
+          onCambio: o.setBusqueda,
+        }}
+        filtros={[
+          o.tab !== "asignaciones" && {
+            id: "empresa", etiqueta: "Empresa", todos: "Todas las empresas", valor: o.filtroEmpresa, onCambio: o.setFiltroEmpresa,
+            opciones: [{ valor: "corevex", texto: "CorevexSAC" }, { valor: "electro", texto: "ElectroSAC" }],
+          },
+          o.tab === "asignaciones" && {
+            id: "destino", etiqueta: "Personas o camiones", todos: "Personas y camiones", valor: o.filtroDestinatario, onCambio: o.setFiltroDestinatario,
+            opciones: [{ valor: "persona", texto: "Solo personas" }, { valor: "camion", texto: "Solo camiones" }],
+          },
+          o.tab === "equipos" && {
+            id: "tipo", etiqueta: "Tipo de equipo", todos: "Todos los tipos", valor: o.filtroCategoria, onCambio: o.setFiltroCategoria,
+            opciones: o.tipos.map((t) => ({ valor: t.nombre, texto: t.nombre })),
+          },
+          o.tab === "equipos" && {
+            id: "estado", etiqueta: "Estado", todos: "Todos los estados", valor: o.filtroEstadoEquipo, onCambio: o.setFiltroEstadoEquipo,
+            opciones: Object.entries(ESTADOS_EQUIPO).map(([valor, texto]) => ({ valor, texto })),
+          },
+          o.tab === "vehiculos" && {
+            id: "unidad", etiqueta: "Tipo de unidad", todos: "Todos los tipos", valor: o.filtroTipoUnidad, onCambio: o.setFiltroTipoUnidad,
+            opciones: TIPOS_UNIDAD.map((t) => ({ valor: t, texto: t })),
+          },
+        ].filter(Boolean)}
+      />
 
       <div id="panel-operaciones" role="tabpanel" aria-labelledby={panelLabel}>
         {o.tab === "asignaciones" ? (

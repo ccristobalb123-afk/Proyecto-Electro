@@ -5,6 +5,7 @@ import * as contratosService from "../services/contratosService";
 import * as rrhhService from "../services/rrhhService";
 import { subirArchivo } from "../services/uploadsService";
 import { useDebounce } from "./useDebounce";
+import { useFiltrosEnUrl, valorPermitido } from "./useFiltrosEnUrl";
 import { useAsyncList } from "./useAsyncList";
 import { useAccion } from "./useAccion";
 import { useConfirm } from "../context/ConfirmContext";
@@ -73,14 +74,24 @@ export function useRrhhManager() {
   const [idEditando, setIdEditando] = useState(null);
   const modalDetalle = useModal(); // dato = contrato o curso seleccionado
 
-  const [filtroEmpresa, setFiltroEmpresa] = useState("");
-  const [filtroEstado, setFiltroEstado] = useState("");
+  // Empresa, estado y búsqueda también vienen de la URL al entrar
+  // (?estado=porvencer desde el Dashboard, o lo elegido antes de recargar
+  // o volver atrás) y se escriben en ella al cambiar (useFiltrosEnUrl).
+  const [filtroEmpresa, setFiltroEmpresa] = useState(() => valorPermitido(searchParams.get("empresa"), ["corevex", "electro"]));
+  const [filtroEstado, setFiltroEstado] = useState(() => valorPermitido(searchParams.get("estado"), Object.keys(ESTADO_LABEL_RRHH)));
   const [busqueda, setBusqueda] = useState(searchParams.get("q") || "");
   const busquedaDebounced = useDebounce(busqueda, 400);
+  useFiltrosEnUrl({
+    tab: tab === "cursos" ? "cursos" : "",
+    q: busquedaDebounced.trim(),
+    empresa: filtroEmpresa,
+    estado: filtroEstado,
+  });
   // Búsqueda que llegó en el enlace de un aviso (?tab=cursos&q=<dni>):
   // mientras no se cambie, abre la ficha de esa persona aunque coincida
   // solo por DNI (quien llega viene a ver ese aviso). La página se monta
-  // de nuevo con cada enlace (key={search} en Rrhh.jsx).
+  // de nuevo con cada enlace que llega de afuera (useClaveDeEnlace en
+  // Rrhh.jsx), no cuando la URL cambia por sus propios filtros.
   const [qDelEnlace] = useState(() => (searchParams.get("tab") === "cursos" ? (searchParams.get("q") || "").trim() : ""));
 
   const [fContrato, setFContrato] = useState(formContratoVacio());

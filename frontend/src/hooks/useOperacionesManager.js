@@ -4,6 +4,7 @@ import * as equiposService from "../services/equiposService";
 import * as vehiculosService from "../services/vehiculosService";
 import { subirArchivo } from "../services/uploadsService";
 import { useDebounce } from "./useDebounce";
+import { useFiltrosEnUrl, valorPermitido } from "./useFiltrosEnUrl";
 import { useAsyncList } from "./useAsyncList";
 import { useAccion } from "./useAccion";
 import { useModal } from "./useModal";
@@ -44,7 +45,10 @@ export function useOperacionesManager() {
   // baja, asignar, mantenimiento, fotos) — se muestra DENTRO del modal,
   // que queda abierto; antes salía en un toast detrás del modal.
   const [errorAccion, setErrorAccion] = useState("");
-  // ?tab=vehiculos&q=<placa> — enlace directo desde un aviso de vencimiento.
+  // Pestaña, búsqueda y filtros vienen de la URL al entrar y se escriben en
+  // ella al cambiar (useFiltrosEnUrl): ?tab=vehiculos&q=<placa> desde un
+  // aviso de vencimiento, ?estado=disponible desde el Dashboard, y lo que
+  // el usuario haya elegido al recargar o volver atrás.
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState(["vehiculos", "asignaciones"].includes(searchParams.get("tab")) ? searchParams.get("tab") : "equipos"); // "equipos" | "vehiculos" | "asignaciones"
   const [errorEquipo, setErrorEquipo] = useState("");
@@ -55,14 +59,30 @@ export function useOperacionesManager() {
   const [historial, setHistorial] = useState({ de: null, items: [], asignaciones: null, error: null });
   const [intentoHistorial, setIntentoHistorial] = useState(0);
 
-  const [filtroEmpresa, setFiltroEmpresa] = useState("");
-  const [filtroCategoria, setFiltroCategoria] = useState("");
-  const [filtroEstadoEquipo, setFiltroEstadoEquipo] = useState("");
-  const [filtroTipoUnidad, setFiltroTipoUnidad] = useState("");
+  const [filtroEmpresa, setFiltroEmpresa] = useState(() => valorPermitido(searchParams.get("empresa"), ["corevex", "electro"]));
+  // El tipo de equipo se acepta tal cual: la lista de tipos llega después.
+  const [filtroCategoria, setFiltroCategoria] = useState(() => (tab === "equipos" ? searchParams.get("tipo") || "" : ""));
+  const [filtroEstadoEquipo, setFiltroEstadoEquipo] = useState(() =>
+    tab === "equipos" ? valorPermitido(searchParams.get("estado"), Object.keys(equiposService.ESTADOS_EQUIPO)) : ""
+  );
+  const [filtroTipoUnidad, setFiltroTipoUnidad] = useState(() =>
+    tab === "vehiculos" ? valorPermitido(searchParams.get("unidad"), vehiculosService.TIPOS_UNIDAD) : ""
+  );
   // Pestaña Asignaciones: "" (todos) | "persona" | "camion".
-  const [filtroDestinatario, setFiltroDestinatario] = useState("");
+  const [filtroDestinatario, setFiltroDestinatario] = useState(() =>
+    tab === "asignaciones" ? valorPermitido(searchParams.get("destino"), ["persona", "camion"]) : ""
+  );
   const [busqueda, setBusqueda] = useState(searchParams.get("q") || "");
   const busquedaDebounced = useDebounce(busqueda, 400);
+  useFiltrosEnUrl({
+    tab: tab === "equipos" ? "" : tab,
+    q: busquedaDebounced.trim(),
+    empresa: tab === "asignaciones" ? "" : filtroEmpresa,
+    tipo: filtroCategoria,
+    estado: filtroEstadoEquipo,
+    unidad: filtroTipoUnidad,
+    destino: filtroDestinatario,
+  });
 
   // Tipos de equipo con sus reglas (destino, datos que piden) — los manda
   // el backend, en su orden. Se recargan al crear o corregir uno desde
