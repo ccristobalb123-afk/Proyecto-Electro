@@ -1,6 +1,6 @@
 import { AppShell } from "../components/layout/AppShell";
 import { IconPlus } from "../components/icons/Icons";
-import { useFinanzasManager } from "../hooks/useFinanzasManager";
+import { useFinanzasManager, ESTADO_AGRUPADO } from "../hooks/useFinanzasManager";
 import FacturasGrid from "../components/finanzas/FacturasGrid";
 import FacturasPorPagarGrid from "../components/finanzas/FacturasPorPagarGrid";
 import GastosGrid from "../components/finanzas/GastosGrid";
@@ -10,15 +10,58 @@ import ModalNuevoGasto from "../components/finanzas/ModalNuevoGasto";
 import ModalCategoriasGasto from "../components/finanzas/ModalCategoriasGasto";
 import ModalRegistrarPago from "../components/finanzas/ModalRegistrarPago";
 import { PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL, PESTANAS } from "../components/shared/clasesPestanas";
-import { useLocation } from "react-router-dom";
+import BarraFiltros from "../components/shared/BarraFiltros";
+import { useClaveDeEnlace } from "../hooks/useFiltrosEnUrl";
 import { useAuth } from "../context/AuthContext";
+import { EMPRESAS } from "../utils/empresas";
 
-// Si se llega con otros parámetros (?tab=…&q=…) estando ya en esta
-// página — por ejemplo, tocando un aviso en la campana —, se vuelve a
-// montar para abrir la pestaña y el filtro del aviso.
+// Si llega un enlace con otros parámetros estando ya en esta página (un
+// aviso de la campana, el Dashboard, «atrás»), se vuelve a montar para
+// abrir la pestaña y los filtros del enlace. Los cambios de filtro de la
+// propia página (que también van a la URL) no la vuelven a montar.
 export default function FinanzasConEnlace() {
-  const { search } = useLocation();
-  return <Finanzas key={search} />;
+  const clave = useClaveDeEnlace();
+  return <Finanzas key={clave} />;
+}
+
+const OPCIONES_EMPRESA = EMPRESAS.map((e) => ({ valor: e.slug, texto: e.nombre }));
+const ESTADOS_PAGO = [
+  { valor: "pendiente", texto: "Pendiente" },
+  { valor: "parcial", texto: "Pago parcial" },
+  { valor: "pagado", texto: "Pagado" },
+];
+const TEXTO_AGRUPADO = { facturas: "Por cobrar", facturasPagar: "Por pagar" };
+const TIPOS_COMPROBANTE = [
+  { valor: "boleta", texto: "Boleta" },
+  { valor: "factura", texto: "Factura" },
+  { valor: "sin", texto: "Sin tipo (faltan datos)" },
+];
+const BUSQUEDA = {
+  facturas: { etiqueta: "Buscar cliente", placeholder: "Buscar cliente..." },
+  facturasPagar: { etiqueta: "Buscar proveedor", placeholder: "Buscar proveedor..." },
+  gastos: { etiqueta: "Buscar categoría", placeholder: "Buscar categoría..." },
+};
+
+// Los selectores de cada pestaña: Empresa en todas; Estado (con «Por
+// cobrar» / «Por pagar» = pendiente o pago parcial) en las de facturas;
+// Tipo de comprobante en Gastos.
+function filtrosDeLaPestana(f) {
+  const empresa = {
+    id: "empresa", etiqueta: "Empresa", todos: "Todas las empresas", valor: f.filtroEmpresa, onCambio: f.setFiltroEmpresa, opciones: OPCIONES_EMPRESA,
+  };
+  if (f.tab === "gastos") {
+    return [
+      empresa,
+      { id: "tipo", etiqueta: "Comprobante", todos: "Boletas y facturas", valor: f.filtroTipo, onCambio: f.setFiltroTipo, opciones: TIPOS_COMPROBANTE },
+    ];
+  }
+  return [
+    empresa,
+    {
+      id: "estado", etiqueta: "Estado", todos: "Todos los estados", valor: f.filtroEstado, onCambio: f.setFiltroEstado,
+      opciones: [{ valor: ESTADO_AGRUPADO[f.tab], texto: `${TEXTO_AGRUPADO[f.tab]} (pendiente o parcial)`, corto: TEXTO_AGRUPADO[f.tab] }, ...ESTADOS_PAGO],
+    },
+  ];
 }
 
 function Finanzas() {
@@ -68,41 +111,10 @@ function Finanzas() {
         </button>
       </div>
 
-      <div className="filters">
-        <div className="search">
-          <label htmlFor="buscar-finanzas" className="sr-only">
-            {f.tab === "gastos" ? "Buscar categoría" : f.tab === "facturas" ? "Buscar cliente" : "Buscar proveedor"}
-          </label>
-          <input
-            id="buscar-finanzas"
-            type="search"
-            placeholder={f.tab === "gastos" ? "Buscar categoría..." : f.tab === "facturas" ? "Buscar cliente..." : "Buscar proveedor..."}
-            value={f.busqueda}
-            onChange={(e) => f.setBusqueda(e.target.value)}
-          />
-        </div>
-        <select value={f.filtroEmpresa} onChange={(e) => f.setFiltroEmpresa(e.target.value)} aria-label="Filtrar por empresa">
-          <option value="">Todas las empresas</option>
-          <option value="corevex">CorevexSAC</option>
-          <option value="electro">ElectroSAC</option>
-        </select>
-        {f.tab !== "gastos" && (
-          <select value={f.filtroEstado} onChange={(e) => f.setFiltroEstado(e.target.value)} aria-label="Filtrar por estado">
-            <option value="">Todos los estados</option>
-            <option value="pendiente">Pendiente</option>
-            <option value="parcial">Pago parcial</option>
-            <option value="pagado">Pagado</option>
-          </select>
-        )}
-        {f.tab === "gastos" && (
-          <select value={f.filtroTipo} onChange={(e) => f.setFiltroTipo(e.target.value)} aria-label="Filtrar por tipo de comprobante">
-            <option value="">Boletas y facturas</option>
-            <option value="boleta">Boleta</option>
-            <option value="factura">Factura</option>
-            <option value="sin">Sin tipo (faltan datos)</option>
-          </select>
-        )}
-      </div>
+      <BarraFiltros
+        busqueda={{ id: "buscar-finanzas", ...BUSQUEDA[f.tab], valor: f.busqueda, onCambio: f.setBusqueda }}
+        filtros={filtrosDeLaPestana(f)}
+      />
 
       <div id="panel-finanzas" role="tabpanel" aria-labelledby={`tab-${f.tab}`}>
         {f.tab === "facturas" && (
@@ -111,6 +123,7 @@ function Finanzas() {
             error={f.error}
             onReintentar={f.reload}
             facturas={f.facturas}
+            hayFiltros={f.hayFiltros}
             onNuevo={f.abrirNuevo}
             onSubirComprobante={f.marcarComprobanteSubido}
             estadoComprobante={f.estadoComprobante}
@@ -126,6 +139,7 @@ function Finanzas() {
             error={f.error}
             onReintentar={f.reload}
             facturas={f.facturasPagar}
+            hayFiltros={f.hayFiltros}
             onNuevo={f.abrirNuevo}
             onSubirComprobante={f.marcarComprobanteSubido}
             estadoComprobante={f.estadoComprobante}
@@ -141,7 +155,7 @@ function Finanzas() {
             error={f.error}
             onReintentar={f.reload}
             gastos={f.gastos}
-            hayFiltros={!!(f.busqueda || f.filtroEmpresa || f.filtroTipo)}
+            hayFiltros={f.hayFiltros}
             onNuevo={f.abrirNuevo}
             onEditar={f.abrirEditarGasto}
             onEliminar={usuario?.esSuperAdmin ? f.handleEliminarGasto : null}

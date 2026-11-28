@@ -276,7 +276,7 @@ export default function Administracion() {
       },
     });
     if (ok) {
-      mostrarToast(cerradas > 0 ? `Se cerraron ${cerradas} ${cerradas === 1 ? "sesión" : "sesiones"} de ${u.nombre}.` : `${u.nombre} no tenía sesiones abiertas.`, {
+      mostrarToast(cerradas > 0 ? cerradas === 1 ? `Se cerró 1 sesión de ${u.nombre}.` : `Se cerraron ${cerradas} sesiones de ${u.nombre}.` : `${u.nombre} no tenía sesiones abiertas.`, {
         tipo: "success",
       });
     }

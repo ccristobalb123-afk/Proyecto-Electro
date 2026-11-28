@@ -3,7 +3,7 @@ import { Modal } from "./Modal";
 import { CAMPO, ACCIONES, BOTON_SECUNDARIO } from "./clasesModal";
 import { IconClose, IconFiltros } from "../icons/Icons";
 
-/* Barra de búsqueda y filtros de los listados (Operaciones y RRHH).
+/* Barra de búsqueda y filtros de los listados (Operaciones, RRHH y Finanzas).
 
    Escritorio (más de 960 px): la búsqueda y los selectores en una sola fila,
    como siempre, y «Limpiar filtros» al final si hay alguno puesto.
@@ -44,15 +44,20 @@ const CHIP_X = "shrink-0 text-muted";
 /**
  * @param {object} props
  * @param {{id:string, etiqueta:string, placeholder:string, valor:string, onCambio:Function}} props.busqueda
- * @param {Array<{id:string, etiqueta:string, todos:string, valor:string, onCambio:Function, opciones:Array<{valor:string, texto:string}>}>} props.filtros
+ * @param {Array<{id:string, etiqueta:string, todos:string, valor:string, onCambio:Function, opciones:Array<{valor:string, texto:string, corto?:string}>}>} props.filtros
  *   Cada selector. `etiqueta` ("Empresa") es el nombre del filtro (etiqueta en
  *   el panel y en el chip); `todos` ("Todas las empresas"), la opción vacía.
+ *   `corto`, si está, es lo que muestra el chip en vez de `texto` (para que
+ *   un chip no ocupe toda la fila en celular).
  */
 export default function BarraFiltros({ busqueda, filtros }) {
   const [panelAbierto, setPanelAbierto] = useState(false);
   const idPanel = useId();
   const puestos = filtros.filter((f) => f.valor);
-  const textoDe = (f) => f.opciones.find((o) => o.valor === f.valor)?.texto ?? f.valor;
+  const textoDe = (f) => {
+    const o = f.opciones.find((x) => x.valor === f.valor);
+    return o ? (o.corto ?? o.texto) : f.valor;
+  };
   const limpiar = () => puestos.forEach((f) => f.onCambio(""));
 
   return (

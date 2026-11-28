@@ -140,17 +140,17 @@ export default function Dashboard() {
   const { data: actividadReciente } = useAsyncList(() => notificacionesService.listarActividadReciente({ limit: 4 }), []);
 
   // Adónde lleva cada indicador: su listado, con el filtro en la URL
-  // (useFiltrosEnUrl) cuando el listado lo tiene. Finanzas no tiene un
-  // filtro "por cobrar" (son dos estados: pendiente y pago parcial), así que
-  // lleva a Facturas sin filtro. "Alertas pendientes" abre el panel de la
-  // campana (la misma lista).
+  // (useFiltrosEnUrl) cuando el listado lo tiene. "Por cobrar" lleva a
+  // Facturas con el estado "Por cobrar" (pendiente o pago parcial, sin las
+  // anuladas: el mismo criterio que este total). "Alertas pendientes" abre
+  // el panel de la campana (la misma lista).
   const kpis = kpisData
     ? [
         { label: "Contratos por vencer", value: String(kpisData.contratosPorVencer), to: "/rrhh?estado=porvencer" },
         { label: "Equipos disponibles", value: kpisData.equiposDisponibles, to: "/operaciones?estado=disponible" },
         // "ambas empresas" solo para lectores de pantalla: con el texto
         // visible el título pasaba a 2 líneas y la tarjeta quedaba más alta.
-        { label: "Por cobrar", detalle: " (ambas empresas)", value: soles(kpisData.porCobrar), to: "/finanzas" },
+        { label: "Por cobrar", detalle: " (ambas empresas)", value: soles(kpisData.porCobrar), to: "/finanzas?estado=porcobrar" },
         // El largo de la lista de vencimientos (la misma de la campana): los
         // KPI ya no la vuelven a recolectar en el servidor.
         {

@@ -9,16 +9,16 @@ import { soles, formatFecha, ESTADO_PAGO_LABEL } from "./finanzasUtils";
 import { CABECERA, CABECERA_TEXTO, CUERPO, DETRACCION, ESTADO_PAGO, ETIQUETA, FECHA, FECHAS, GRILLA, MONTO, MONTO_SALDO, MONTOS, PIE, SUBTITULO, TARJETA, TITULO } from "./clasesFinanzas";
 import EtiquetaEmpresa from "../shared/EtiquetaEmpresa";
 
-export default function FacturasGrid({ cargando, error, onReintentar, facturas, onNuevo, onSubirComprobante, estadoComprobante, onRegistrarPago, onEditar, onAnular }) {
+export default function FacturasGrid({ cargando, error, onReintentar, facturas, hayFiltros, onNuevo, onSubirComprobante, estadoComprobante, onRegistrarPago, onEditar, onAnular }) {
   if (cargando) return <Esqueleto forma="tarjetas" cantidad={6} grilla={GRILLA} texto="Cargando facturas…" />;
   if (error) return <EstadoError error={error} onReintentar={onReintentar} />;
   if (facturas.length === 0) {
     return (
       <EstadoVacio
-        titulo="No hay facturas registradas"
-        descripcion='Puedes registrar una nueva con el botón "Nueva factura".'
-        accionLabel="Nueva factura"
-        onAccion={onNuevo}
+        titulo={hayFiltros ? "No hay facturas con estos filtros" : "No hay facturas registradas"}
+        descripcion={hayFiltros ? "Prueba cambiando la búsqueda o los filtros." : 'Puedes registrar una nueva con el botón "Nueva factura".'}
+        accionLabel={hayFiltros ? undefined : "Nueva factura"}
+        onAccion={hayFiltros ? undefined : onNuevo}
       />
     );
   }

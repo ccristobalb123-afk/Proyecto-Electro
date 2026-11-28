@@ -4,8 +4,10 @@ import * as facturasService from "../services/facturasService";
 import * as finanzasService from "../services/finanzasService";
 import * as catalogoDetraccionService from "../services/catalogoDetraccionService";
 import { subirArchivo } from "../services/uploadsService";
-import { totalPagado, montoNetoAPagar } from "../services/facturasService";
+import { totalPagado, montoNetoAPagar, estadoPago } from "../services/facturasService";
 import { useDebounce } from "./useDebounce";
+import { useFiltrosEnUrl, valorPermitido } from "./useFiltrosEnUrl";
+import { EMPRESAS } from "../utils/empresas";
 import { useAsyncList } from "./useAsyncList";
 import { useAccion } from "./useAccion";
 import { useConfirm } from "../context/ConfirmContext";
@@ -36,6 +38,25 @@ function formGastoVacio(categoriasGasto) {
 
 const IGV = 0.18;
 
+const PESTANAS_FINANZAS = ["facturas", "facturasPagar", "gastos"];
+const TIPOS_GASTO = ["boleta", "factura", "sin"];
+
+// Estado agrupado de cada pestaña de facturas: «Por cobrar» (Facturas) y
+// «Por pagar» (Facturas por pagar) = pendiente o pago parcial, sin las
+// anuladas. Mismo criterio que la tarjeta «Por cobrar» del Dashboard.
+// El backend solo conoce los tres estados sueltos: con el agrupado se le
+// pide la lista sin estado y se filtra acá.
+export const ESTADO_AGRUPADO = { facturas: "porcobrar", facturasPagar: "porpagar" };
+
+/** Estados que acepta el filtro de una pestaña (vacío en Gastos, que no tiene). */
+export function estadosDeLaPestana(tab) {
+  return ESTADO_AGRUPADO[tab] ? [ESTADO_AGRUPADO[tab], "pendiente", "parcial", "pagado"] : [];
+}
+
+function quedaPorPagar(doc) {
+  return !doc.anulada && estadoPago(doc) !== "pagado";
+}
+
 // Si el monto que se escribió YA incluye IGV, se manda tal cual. Si no,
 // el sistema le agrega el 18% automáticamente antes de guardar — el
 // backend solo conoce el monto final, no de dónde salió.
@@ -53,15 +74,24 @@ export function useFinanzasManager() {
   const { mostrarToast } = useToast();
   const acciones = useAccion();
   const [errorFormulario, setErrorFormulario] = useState("");
-  // ?tab=…&q=<cliente> — enlace directo desde un aviso de vencimiento.
+  // Pestaña y filtros: se leen de la URL al montar (?tab=…&empresa=…&estado=…
+  // &tipo=…&q=…: un enlace del Dashboard o de un aviso de la campana, recargar
+  // o volver atrás) y se escriben en ella al cambiar (useFiltrosEnUrl). Los
+  // valores que no existen (o que no son de esa pestaña) se ignoran.
   const [searchParams] = useSearchParams();
-  const tabInicial = searchParams.get("tab");
-  const [tab, setTab] = useState(["facturasPagar", "gastos"].includes(tabInicial) ? tabInicial : "facturas"); // "facturas" | "facturasPagar" | "gastos"
-  const [filtroEmpresa, setFiltroEmpresa] = useState("");
-  const [filtroEstado, setFiltroEstado] = useState("");
-  const [filtroTipo, setFiltroTipo] = useState(""); // Gastos: "" | "boleta" | "factura" | "sin"
+  const [tab, setTab] = useState(() => valorPermitido(searchParams.get("tab"), PESTANAS_FINANZAS) || "facturas"); // "facturas" | "facturasPagar" | "gastos"
+  const [filtroEmpresa, setFiltroEmpresa] = useState(() => valorPermitido(searchParams.get("empresa"), EMPRESAS.map((e) => e.slug)));
+  const [filtroEstado, setFiltroEstado] = useState(() => valorPermitido(searchParams.get("estado"), estadosDeLaPestana(tab)));
+  const [filtroTipo, setFiltroTipo] = useState(() => (tab === "gastos" ? valorPermitido(searchParams.get("tipo"), TIPOS_GASTO) : "")); // Gastos: "" | "boleta" | "factura" | "sin"
   const [busqueda, setBusqueda] = useState(searchParams.get("q") || "");
   const busquedaDebounced = useDebounce(busqueda, 400);
+  useFiltrosEnUrl({
+    tab: tab === "facturas" ? "" : tab,
+    q: busquedaDebounced.trim(),
+    empresa: filtroEmpresa,
+    estado: filtroEstado,
+    tipo: filtroTipo,
+  });
 
   // Categorías de gasto — antes era un array fijo importado
   // (CATEGORIAS_GASTO), ahora vive en la base de datos.
@@ -131,9 +161,11 @@ export function useFinanzasManager() {
     error,
     reload,
   } = useAsyncList((signal) => {
-    const params = { empresa: filtroEmpresa, estado: filtroEstado, tipo: filtroTipo, q: busquedaDebounced, signal };
-    if (tab === "facturas") return facturasService.listarFacturas(params);
-    if (tab === "facturasPagar") return facturasService.listarFacturasPorPagar(params);
+    const agrupado = filtroEstado !== "" && filtroEstado === ESTADO_AGRUPADO[tab];
+    const params = { empresa: filtroEmpresa, estado: agrupado ? "" : filtroEstado, tipo: filtroTipo, q: busquedaDebounced, signal };
+    const quitarPagadas = (lista) => (agrupado ? lista.filter(quedaPorPagar) : lista);
+    if (tab === "facturas") return facturasService.listarFacturas(params).then(quitarPagadas);
+    if (tab === "facturasPagar") return facturasService.listarFacturasPorPagar(params).then(quitarPagadas);
     return finanzasService.listarGastos(params);
   }, [tab, filtroEmpresa, filtroEstado, filtroTipo, busquedaDebounced]);
 
@@ -474,6 +506,7 @@ export function useFinanzasManager() {
     filtroEstado, setFiltroEstado,
     filtroTipo, setFiltroTipo,
     busqueda, setBusqueda,
+    hayFiltros: Boolean(busqueda || filtroEmpresa || filtroEstado || filtroTipo),
     cargando, error, reload,
     facturas, facturasPagar, gastos,
     modalNuevo, idEditando, abrirNuevo, cerrarModalNuevo,
