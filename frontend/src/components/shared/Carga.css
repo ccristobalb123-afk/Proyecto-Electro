@@ -1,11 +1,20 @@
 /* ============================================================
    Estados de carga: el spinner y BotonCarga van con clases de Tailwind en
-   Carga.jsx. Acá queda lo que una clase no puede expresar: el @keyframes
-   del giro.
+   Carga.jsx; los esqueletos de los listados, en Esqueleto.jsx. Acá queda
+   lo que una clase no puede expresar: los @keyframes del giro y del latido
+   de los esqueletos.
    ============================================================ */
 
 @keyframes spinner-girar {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* Esqueleto: latido suave de opacidad (no se mueve nada). Con movimiento
+   reducido no se anima (motion-reduce: en Esqueleto.jsx). */
+@keyframes esqueleto-latido {
+  50% {
+    opacity: 0.55;
   }
 }

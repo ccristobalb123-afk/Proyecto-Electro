@@ -1,6 +1,6 @@
 import CampoComprobante from "./CampoComprobante";
 import { IconInvoice } from "../icons/Icons";
-import Loading from "../shared/Loading";
+import Esqueleto from "../shared/Esqueleto";
 import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
 import { totalPagado, estadoPago, montoNetoAPagar } from "../../services/facturasService";
@@ -8,7 +8,7 @@ import { soles, formatFecha, ESTADO_PAGO_LABEL } from "./finanzasUtils";
 import { CABECERA, CABECERA_TEXTO, CUERPO, DETRACCION, ESTADO_PAGO, ETIQUETA, FECHA, FECHAS, GRILLA, MONTO, MONTO_SALDO, MONTOS, PIE, SUBTITULO, TARJETA, TITULO } from "./clasesFinanzas";
 
 export default function FacturasPorPagarGrid({ cargando, error, onReintentar, facturas, onNuevo, onSubirComprobante, estadoComprobante, onRegistrarPago, onEditar, onAnular }) {
-  if (cargando) return <Loading texto="Cargando facturas…" />;
+  if (cargando) return <Esqueleto forma="tarjetas" cantidad={6} grilla={GRILLA} texto="Cargando facturas…" />;
   if (error) return <EstadoError error={error} onReintentar={onReintentar} />;
   if (facturas.length === 0) {
     return <EstadoVacio titulo="No hay facturas por pagar registradas" accionLabel="Nueva factura por pagar" onAccion={onNuevo} />;

@@ -15,7 +15,7 @@ import { useAsyncList } from "../hooks/useAsyncList";
 import { useModal } from "../hooks/useModal";
 import { useAccion } from "../hooks/useAccion";
 import { BotonCarga } from "../components/shared/Carga";
-import Loading from "../components/shared/Loading";
+import Esqueleto from "../components/shared/Esqueleto";
 import EstadoVacio from "../components/shared/EstadoVacio";
 import EstadoError from "../components/shared/EstadoError";
 import "./Administracion.css";
@@ -363,7 +363,7 @@ export default function Administracion() {
           </div>
 
           {cargando ? (
-            <Loading texto="Cargando usuarios…" />
+            <Esqueleto forma="tarjetas" cantidad={6} grilla={GRILLA} texto="Cargando usuarios…" />
           ) : error ? (
             <EstadoError error={error} onReintentar={reload} />
           ) : usuariosFiltrados.length === 0 ? (

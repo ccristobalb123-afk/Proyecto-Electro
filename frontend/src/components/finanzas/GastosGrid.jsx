@@ -1,6 +1,6 @@
 import { IconTrash } from "../icons/Icons";
 import { BotonVerArchivo } from "../shared/VisorArchivo";
-import Loading from "../shared/Loading";
+import Esqueleto from "../shared/Esqueleto";
 import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
 import { soles, formatFecha, TIPO_COMPROBANTE_LABEL } from "./finanzasUtils";
@@ -10,7 +10,7 @@ import { ARCHIVO_VER, CABECERA, CABECERA_TEXTO, COMPROBANTE, CUERPO, ETIQUETA, F
 // con "—" y "Sin documento", con el aviso "Faltan datos" (se completan
 // al editarlos, con el documento ahora obligatorio).
 export default function GastosGrid({ cargando, error, onReintentar, gastos, hayFiltros, onNuevo, onEditar, onEliminar }) {
-  if (cargando) return <Loading texto="Cargando gastos…" />;
+  if (cargando) return <Esqueleto forma="tarjetas" cantidad={6} grilla={GRILLA} texto="Cargando gastos…" />;
   if (error) return <EstadoError error={error} onReintentar={onReintentar} />;
   if (gastos.length === 0) {
     return (

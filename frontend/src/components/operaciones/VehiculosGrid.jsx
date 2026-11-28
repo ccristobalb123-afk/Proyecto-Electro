@@ -2,7 +2,7 @@ import { IconEye, IconFile, IconTrash } from "../icons/Icons";
 import { BotonVerArchivo } from "../shared/VisorArchivo";
 import EstadoDocumento from "./EstadoDocumento";
 import { fechaCorta } from "../../services/vehiculosService";
-import Loading from "../shared/Loading";
+import Esqueleto from "../shared/Esqueleto";
 import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
 
@@ -52,7 +52,7 @@ export default function VehiculosGrid({
   onEditar,
   onEliminar,
 }) {
-  if (cargando) return <Loading texto="Cargando vehículos…" />;
+  if (cargando) return <Esqueleto forma="tarjetas" cantidad={4} grilla={GRILLA} texto="Cargando vehículos…" />;
   if (error) return <EstadoError error={error} onReintentar={onReintentar} />;
 
   if (vehiculos.length === 0) {

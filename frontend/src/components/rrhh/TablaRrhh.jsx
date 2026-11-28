@@ -1,7 +1,7 @@
 import { IconEye, IconUpload, IconTrash } from "../icons/Icons";
 import { BotonVerArchivo } from "../shared/VisorArchivo";
 import { Spinner } from "../shared/Carga";
-import Loading from "../shared/Loading";
+import Esqueleto from "../shared/Esqueleto";
 import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
 import { CHIP_DOC_PENDIENTE, CHIP_DOC_SUBIENDO } from "../shared/clasesDocumento";
@@ -42,7 +42,7 @@ function CeldaDocumento({ item, tab, onAdjuntarArchivo, estadoAdjunto }) {
 }
 
 export default function TablaRrhh({ cargando, error, onReintentar, items, tab, estadoLabel, hayFiltrosActivos, onNuevo, onVerDetalle, onEditar, onEliminar, onAdjuntarArchivo, estadoAdjunto }) {
-  if (cargando) return <Loading texto={tab === "contratos" ? "Cargando contratos…" : "Cargando cursos y EMO…"} />;
+  if (cargando) return <Esqueleto forma="filas" cantidad={6} texto={tab === "contratos" ? "Cargando contratos…" : "Cargando cursos y EMO…"} />;
   if (error) return <EstadoError error={error} onReintentar={onReintentar} />;
 
   if (items.length === 0) {

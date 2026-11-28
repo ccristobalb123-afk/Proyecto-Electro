@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { IconChevronLeft, IconTruck, IconUser } from "../icons/Icons";
-import Loading from "../shared/Loading";
+import Esqueleto from "../shared/Esqueleto";
 import Lightbox from "../shared/Lightbox";
 import { MiniaturasFotos } from "../shared/Modal";
 import EstadoVacio from "../shared/EstadoVacio";
@@ -89,7 +89,7 @@ export default function AsignacionesPanel({ cargando, error, onReintentar, grupo
       return sig;
     });
 
-  if (cargando) return <Loading texto="Cargando asignaciones…" />;
+  if (cargando) return <Esqueleto forma="filas" cantidad={5} texto="Cargando asignaciones…" />;
   if (error) return <EstadoError error={error} onReintentar={onReintentar} />;
   if (grupos.length === 0) {
     return (

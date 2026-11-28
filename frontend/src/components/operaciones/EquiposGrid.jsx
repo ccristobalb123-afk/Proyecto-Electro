@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { IconEye, IconTrash, IconCamera, IconTruck, IconUser } from "../icons/Icons";
-import Loading from "../shared/Loading";
+import Esqueleto from "../shared/Esqueleto";
 import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
 import { Spinner } from "../shared/Carga";
@@ -52,7 +52,7 @@ export default function EquiposGrid({
 }) {
   const [fotoMaximizada, setFotoMaximizada] = useState(null);
 
-  if (cargando) return <Loading texto="Cargando equipos…" />;
+  if (cargando) return <Esqueleto forma="tarjetas" cantidad={6} grilla={C.GRILLA} texto="Cargando equipos…" />;
   if (error) return <EstadoError error={error} onReintentar={onReintentar} />;
 
   return (

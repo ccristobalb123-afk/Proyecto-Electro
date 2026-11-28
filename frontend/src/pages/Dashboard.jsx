@@ -14,6 +14,7 @@ import { useAsync } from "../hooks/useAsync";
 import { useAlertas } from "../hooks/useAlertas";
 import { useComparativoChart } from "../hooks/useComparativoChart";
 import Loading from "../components/shared/Loading";
+import Esqueleto from "../components/shared/Esqueleto";
 import EstadoVacio from "../components/shared/EstadoVacio";
 import EstadoError from "../components/shared/EstadoError";
 import EtiquetaUrgencia from "../components/shared/EtiquetaUrgencia";
@@ -147,7 +148,7 @@ export default function Dashboard() {
       ) : (
         <div className="kpi-grid mb-6 grid grid-cols-[repeat(4,1fr)] gap-4">
           {cargandoKpis ? (
-            <Loading texto="Cargando indicadores…" />
+            <Esqueleto forma="indicadores" cantidad={4} texto="Cargando indicadores…" />
           ) : (
             kpis.map(({ label, value }, i) => {
               const Icon = ICONO_KPI[i];
@@ -180,7 +181,7 @@ export default function Dashboard() {
             )}
           </div>
           {cargandoAlertas ? (
-            <Loading texto="Cargando vencimientos…" />
+            <Esqueleto forma="filas" cantidad={4} enPanel texto="Cargando vencimientos…" />
           ) : errorAlertas ? (
             <EstadoError error={errorAlertas} onReintentar={recargarAlertas} mensaje="No se pudieron cargar los vencimientos." />
           ) : proximosVencimientos.length === 0 ? (
@@ -236,7 +237,7 @@ export default function Dashboard() {
           <h2 className={PANEL_TITULO}>Facturado vs. gastado por empresa</h2>
           {comparativo && (
             <select
-              className="month-select h-8 rounded-[6px] border border-control [background:var(--card)] px-2.5 py-0 font-body text-sm text-muted"
+              className="month-select h-8 rounded-sm border border-control [background:var(--card)] px-2.5 py-0 font-body text-sm text-muted"
               aria-label="Mes final del gráfico comparativo"
               value={mesFinalIndex ?? comparativo.labels.length - 1}
               onChange={(e) => setMesFinalIndex(Number(e.target.value))}

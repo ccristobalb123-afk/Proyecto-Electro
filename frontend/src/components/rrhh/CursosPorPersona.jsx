@@ -1,7 +1,7 @@
 import { IconEye, IconTrash, IconUpload, IconPlus, IconChevronLeft } from "../icons/Icons";
 import { BotonVerArchivo } from "../shared/VisorArchivo";
 import { Spinner } from "../shared/Carga";
-import Loading from "../shared/Loading";
+import Esqueleto from "../shared/Esqueleto";
 import EstadoVacio from "../shared/EstadoVacio";
 import EstadoError from "../shared/EstadoError";
 import { AVATAR, AVISO_FALTAN, DOC_CELDA, ESTADO_PUNTO, ESTADO_RRHH, SIN_ADJUNTAR, TARJETA_ACCIONES } from "./clasesRrhh";
@@ -150,7 +150,7 @@ export default function CursosPorPersona({
   cargando, error, onReintentar, grupos, hayFiltrosActivos, estadoLabel,
   fichaAbierta, fijarFicha, onNuevo, onAgregar, onEditar, onVerDetalle, onEliminar, onAdjuntarArchivo, estadoAdjunto,
 }) {
-  if (cargando) return <Loading texto="Cargando cursos y EMO…" />;
+  if (cargando) return <Esqueleto forma="filas" cantidad={5} texto="Cargando cursos y EMO…" />;
   if (error) return <EstadoError error={error} onReintentar={onReintentar} />;
   if (grupos.length === 0) {
     return (
