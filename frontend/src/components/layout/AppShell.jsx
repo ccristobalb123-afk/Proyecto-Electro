@@ -13,6 +13,8 @@ import {
   IconDevices,
 } from "../icons/Icons";
 import NotificacionesBell from "../shared/NotificacionesBell";
+import EtiquetaEmpresa from "../shared/EtiquetaEmpresa";
+import { slugEmpresa } from "../../utils/empresas";
 import CambiarPasswordModal from "../shared/CambiarPasswordModal";
 import SesionesModal from "../shared/SesionesModal";
 import LimiteDeError from "../shared/LimiteDeError";
@@ -28,20 +30,33 @@ import { useToast } from "../../context/ToastContext";
    - main: reglas de cada pantalla con ".main" delante (responsive.css,
      tarjetas.css);
    - topbar-accion-texto: el texto del botón de acción de cada pantalla (el
-     <span> está en las pantallas); TOPBAR_ACCION lo oculta en ≤400px.
+     <span> está en las pantallas); en el botón flotante (FAB) queda solo
+     para lectores de pantalla.
    max-lg: = tablet y celular (≤960px), cuando el menú lateral pasa a panel
    deslizante. [background:…], [border:none]… copian la propiedad abreviada
    de antes para que el estilo calculado quede igual. */
 const ALTO_PANTALLA = "h-screen supports-[height:100dvh]:h-dvh";
-// Botón de acción de cada pantalla ("+ Nueva factura por pagar"): sin partir
-// el texto. En celulares angostos (≤400px) el texto le quitaba casi todo el
-// ancho al título: queda solo el "+" en un botón cuadrado de 44px y el texto
-// sigue disponible para lectores de pantalla (como .sr-only).
-const TOPBAR_ACCION = `flex flex-none items-center gap-4.5 [&_.btn-primary]:whitespace-nowrap
-  max-[401px]:[&_.btn-primary]:h-(--control-height-lg) max-[401px]:[&_.btn-primary]:w-(--control-height-lg) max-[401px]:[&_.btn-primary]:p-0
-  max-[401px]:[&_.btn-primary]:justify-center max-[401px]:[&_.topbar-accion-texto]:absolute max-[401px]:[&_.topbar-accion-texto]:-m-px
-  max-[401px]:[&_.topbar-accion-texto]:size-px max-[401px]:[&_.topbar-accion-texto]:overflow-hidden
-  max-[401px]:[&_.topbar-accion-texto]:[clip:rect(0,0,0,0)] max-[401px]:[&_.topbar-accion-texto]:whitespace-nowrap`;
+// Derecha del encabezado: la acción de cada pantalla ("+ Nueva factura por
+// pagar", sin partir el texto) y, siempre al final y en el mismo lugar, la
+// campana. En celular (≤640px) la acción pasa al botón flotante (FAB) y en
+// el encabezado queda solo la campana (antes, en ≤400px, el texto del botón
+// le quitaba casi todo el ancho al título).
+const TOPBAR_ACCION = "flex flex-none items-center gap-4.5 [&_.btn-primary]:whitespace-nowrap";
+const ACCION_ESCRITORIO = "contents max-md:hidden";
+// FAB (celular): abajo a la derecha, 56px (más que los 48 táctiles), con el
+// mismo botón de la pantalla (o su menú: el de Operaciones abre "Nuevo
+// equipo" y "Tipos de equipo"; MenuAcciones lo abre hacia arriba si abajo
+// no entra). El texto queda para lectores de pantalla (.sr-only) y el
+// anillo de foco es el de foco.css. z-30: sobre el encabezado (z-10) y las
+// tarjetas, debajo de los modales, el panel de la campana, el menú lateral
+// y los toasts (que en celular salen arriba). Se oculta con un modal o una
+// confirmación abiertos (aria-modal), incluido el aviso de inactividad.
+const FAB = `fixed right-[max(16px,env(safe-area-inset-right))] bottom-[max(16px,env(safe-area-inset-bottom))] z-30 md:hidden
+  [body:has([aria-modal=true])_&]:hidden
+  [&_.btn-primary]:size-14 [&_.btn-primary]:justify-center [&_.btn-primary]:rounded-(--radio-pildora) [&_.btn-primary]:p-0
+  [&_.btn-primary]:[box-shadow:var(--sombra-2)] [&_.btn-primary>svg]:size-6
+  [&_.topbar-accion-texto]:absolute [&_.topbar-accion-texto]:-m-px [&_.topbar-accion-texto]:size-px [&_.topbar-accion-texto]:overflow-hidden
+  [&_.topbar-accion-texto]:[clip:rect(0,0,0,0)] [&_.topbar-accion-texto]:whitespace-nowrap`;
 const SIDEBAR = `sidebar [flex:0_0_var(--sidebar-width)] [background:var(--ink)] text-on-ink flex flex-col sticky top-0 ${ALTO_PANTALLA}
   overflow-y-auto overscroll-contain
   max-lg:fixed max-lg:[inset:0_auto_0_0] max-lg:z-(--z-drawer) max-lg:w-[min(var(--sidebar-width),82vw)]
@@ -72,6 +87,9 @@ const TOPBAR = `sticky top-0 z-10 flex h-(--topbar-height) flex-none items-cente
   max-lg:[padding:env(safe-area-inset-top)_max(16px,env(safe-area-inset-right))_0_max(16px,env(safe-area-inset-left))]`;
 const MAIN = `main min-h-0 flex-1 overflow-y-auto p-7
   max-lg:[padding:18px_max(18px,env(safe-area-inset-right))_max(18px,env(safe-area-inset-bottom))_max(18px,env(safe-area-inset-left))]`;
+// Con FAB, en celular: espacio al final del listado para que el botón no
+// tape la última tarjeta (56px del botón + 16px de margen + 16px de aire).
+const MAIN_CON_FAB = "max-md:[&&]:pb-[calc(88px+env(safe-area-inset-bottom))]";
 
 const NAV_ITEMS = [
   { to: "/dashboard", modulo: "dashboard", label: "Dashboard", Icon: IconDashboard },
@@ -103,6 +121,10 @@ export function AppShell({ title, topbarExtra, children }) {
   // backend vuelve a validar el permiso en cada endpoint, ocultar la
   // opción del menú no es, por sí solo, seguridad real.
   const itemsVisibles = NAV_ITEMS.filter((item) => tieneAcceso(item.modulo));
+
+  // La acción de la pantalla va al FAB en celular; el buscador del Dashboard
+  // (DefaultTopbarExtra) no es una acción y se queda en el encabezado.
+  const hayFab = Boolean(topbarExtra) && topbarExtra.type !== DefaultTopbarExtra;
 
   return (
     <div className={`flex overflow-hidden ${ALTO_PANTALLA}`}>
@@ -159,10 +181,10 @@ export function AppShell({ title, topbarExtra, children }) {
               {usuario?.nombre || "Invitado"}
             </div>
             <div className="mt-1 flex flex-wrap gap-1.5">
+              {/* Con el mismo color de cada empresa que en el resto de la app
+                  (vienen por nombre: "CorevexSAC"). */}
               {(usuario?.empresas || []).map((e) => (
-                <span key={e} className="rounded-(--radio-pildora) border border-ink-border px-[7px] py-0.5 text-xs text-on-ink-muted">
-                  {e}
-                </span>
+                <EtiquetaEmpresa key={e} empresa={slugEmpresa(e)} />
               ))}
             </div>
           </div>
@@ -215,9 +237,14 @@ export function AppShell({ title, topbarExtra, children }) {
             </button>
             <h1 className="m-0 truncate font-display text-[16px] font-semibold">{title}</h1>
           </div>
-          <div className={TOPBAR_ACCION}>{topbarExtra}</div>
+          <div className={TOPBAR_ACCION}>
+            {hayFab ? <div className={ACCION_ESCRITORIO}>{topbarExtra}</div> : topbarExtra}
+            {/* En todas las pantallas, siempre en el mismo lugar. Comparte
+                los avisos con el Dashboard (useAlertas: una sola petición). */}
+            <NotificacionesBell />
+          </div>
         </header>
-        <main className={MAIN}>
+        <main className={hayFab ? `${MAIN} ${MAIN_CON_FAB}` : MAIN}>
           {/* Si falla algo del contenido, el error se muestra acá y el menú
               y la barra de arriba (con la campana) siguen funcionando. Se
               reinicia con cada navegación. */}
@@ -226,6 +253,8 @@ export function AppShell({ title, topbarExtra, children }) {
           </LimiteDeError>
         </main>
       </div>
+
+      {hayFab && <div className={FAB}>{topbarExtra}</div>}
 
       <SesionesModal open={modalSesiones} onClose={() => setModalSesiones(false)} />
 
@@ -241,14 +270,9 @@ export function AppShell({ title, topbarExtra, children }) {
   );
 }
 
-// Barra de búsqueda + campanita de notificaciones — lista para usarse
-// como topbarExtra en el Dashboard. Otras pantallas pasan sus propios
-// botones (ej. "+ Nuevo contrato") como topbarExtra.
+// Buscador global — el topbarExtra del Dashboard (la campana la pone
+// AppShell en todas las pantallas). Otras pantallas pasan su botón de
+// acción (ej. "+ Nuevo contrato"), que en celular va al FAB.
 export function DefaultTopbarExtra() {
-  return (
-    <>
-      <GlobalSearch />
-      <NotificacionesBell />
-    </>
-  );
+  return <GlobalSearch />;
 }
