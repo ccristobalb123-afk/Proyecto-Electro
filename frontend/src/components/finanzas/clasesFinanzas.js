@@ -36,12 +36,12 @@ export const FECHAS = "grid grid-cols-[repeat(2,1fr)] gap-x-3.5 gap-y-2.5 text-[
 export const FECHA = "flex flex-col";
 
 // Con descripciones largas ocupa 2 líneas: una píldora de 999px se veía deformada.
-export const DETRACCION = "self-start rounded-[10px] bg-volt-tint px-[9px] py-[3px] text-xs font-semibold text-volt-dark";
+export const DETRACCION = "self-start rounded-(--radio-pildora) bg-volt-tint px-[9px] py-[3px] text-xs font-semibold text-volt-dark";
 
 export const PIE = `fin-card-footer ${PIE_TARJETA}`;
 
 // Estado de pago (y "Anulada").
-const ESTADO = "whitespace-nowrap rounded-[12px] px-2.5 py-1 text-xs font-semibold";
+const ESTADO = "whitespace-nowrap rounded px-2.5 py-1 text-xs font-semibold";
 export const ESTADO_PAGO = {
   pendiente: `${ESTADO} bg-danger-tint text-danger-dark`,
   parcial: `${ESTADO} bg-volt-tint text-volt-dark`,
@@ -61,7 +61,7 @@ export const ARCHIVO_VER = `${ARCHIVO} fin-card-archivo--link cursor-pointer [&&
 
 // Gastos: tipo de comprobante, "Faltan datos", RUC y "Sin documento".
 export const COMPROBANTE = "flex flex-wrap items-center gap-1.5";
-const TIPO = "rounded-[6px] border border-current px-[9px] py-0.5 text-xs font-bold uppercase tracking-[0.05em]";
+const TIPO = "rounded-sm border border-current px-[9px] py-0.5 text-xs font-bold uppercase tracking-[0.05em]";
 export const TIPO_COMPROBANTE = {
   boleta: `${TIPO} bg-gray-tint text-gray-dark`,
   factura: `${TIPO} bg-accion-tint text-accion-dark`,

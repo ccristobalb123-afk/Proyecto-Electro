@@ -105,8 +105,16 @@
   /* Layout */
   --sidebar-width: 240px;
   --topbar-height: 64px;
-  --radius: 12px;      /* botones, campos y elementos del menú */
-  --radius-lg: 20px;   /* tarjetas y paneles */
+  /* Radios: tres tamaños y la píldora. Cada radio de la app sale de acá
+     (antes había 9 valores distintos escritos a mano).
+     --radius y --radius-lg son los nombres de siempre (rounded y
+     rounded-lg de Tailwind); rounded-sm es --radio-s. */
+  --radio-s: 8px;        /* botones chicos y de ícono, opciones de menú, pestañas, etiquetas */
+  --radio-m: 12px;       /* botones, campos, avisos y elementos del menú */
+  --radio-l: 20px;       /* tarjetas, paneles, modales y menús */
+  --radio-pildora: 999px;
+  --radius: var(--radio-m);
+  --radius-lg: var(--radio-l);
 
   /* ---------- Sistema de diseño (punto 1.9 del roadmap) ---------- */
 
@@ -143,16 +151,58 @@
   --control-height-md: 40px;
   --control-height-lg: 44px;
 
-  /* Sombras — sutiles, propias de un fondo claro */
-  --shadow-sm: 0 1px 2px rgba(9, 32, 58, 0.05), 0 8px 24px -8px rgba(9, 32, 58, 0.14);
-  --shadow-md: 0 12px 32px -4px rgba(16, 24, 40, 0.12);
-  --shadow-lg: 0 20px 50px -4px rgba(16, 24, 40, 0.18);
+  /* Sombras: dos niveles. --sombra-1 para lo que está apoyado en la
+     página (tarjetas, paneles) y --sombra-2 para lo que flota encima
+     (modales, menús, campana, avisos emergentes). --shadow-sm/-md/-lg son
+     los nombres de antes (shadow-sm… de Tailwind) y apuntan a estas. */
+  --sombra-1: 0 1px 2px rgba(8, 28, 73, 0.06), 0 1px 3px rgba(8, 28, 73, 0.07);
+  --sombra-2: 0 18px 44px -12px rgba(5, 19, 51, 0.3), 0 2px 6px rgba(5, 19, 51, 0.08);
+  --shadow-sm: var(--sombra-1);
+  --shadow-md: var(--sombra-2);
+  --shadow-lg: var(--sombra-2);
   /* Sombra de color del botón principal */
   --shadow-boton: 0 6px 16px -6px color-mix(in srgb, var(--accion) 60%, transparent);
 
-  --transition-fast: 0.12s ease;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-base: 0.18s var(--ease-out);
+  /* Tiempos y curvas de las transiciones. Nada espera a una animación:
+     el pulsado responde en el mismo cuadro y las salidas duran menos que
+     las entradas. */
+  --duracion-pulsado: 70ms;   /* hundir al pulsar */
+  --duracion-1: 120ms;        /* hover y cambios de color */
+  --duracion-2: 160ms;        /* foco, soltar */
+  --duracion-3: 180ms;        /* entradas: modal, menú, aviso */
+  --duracion-salida: 120ms;   /* salidas */
+  --curva-salida: cubic-bezier(0.16, 1, 0.3, 1);  /* frena al llegar: entradas */
+  --curva-estandar: cubic-bezier(0.2, 0, 0, 1);   /* colores, hover */
+  --curva-acelera: cubic-bezier(0.4, 0, 1, 1);    /* arranca rápido: salidas */
+  --transition-fast: var(--duracion-1) var(--curva-estandar);
+  --ease-out: var(--curva-salida);
+  --transition-base: var(--duracion-3) var(--curva-salida);
+
+  /* Movimiento. Con movimiento reducido valen «nada» (escala 1,
+     desplazamiento 0; ver el final del archivo): quedan los fundidos y los
+     cambios de color, sin reglas duplicadas. */
+  --mov-pulsado: 0.98;          /* escala de un botón al pulsarlo */
+  --mov-escala-entrada: 0.96;   /* escala inicial de modal, menú y campana */
+  --mov-entrada: 4px;           /* desplazamiento inicial de lo que aparece */
+  --mov-desliza: 10px;          /* desplazamiento de los avisos emergentes */
+  --mov-halo: 0.9;              /* escala inicial del halo de foco */
+
+  /* Estados de los controles (contraste en docs/tailwind.md, «Estados») */
+  --halo-foco: color-mix(in srgb, var(--accion) 22%, transparent);
+  --halo-foco-peligro: color-mix(in srgb, var(--danger) 22%, transparent);
+  --campo-borde-hover: #3e4a61;      /* 8.9:1 sobre --card */
+  --campo-fondo-foco: color-mix(in srgb, var(--accion-tint) 45%, var(--card));
+  --campo-fondo-error: color-mix(in srgb, var(--danger-tint) 40%, var(--card));
+  /* Borde de botones chicos (.btn-outline-sm, .icon-btn, Cancelar):
+     ≈ #a9b0bc, más visible que --border (1.2:1). */
+  --control-borde-suave: color-mix(in srgb, var(--border-control) 45%, var(--border));
+  --control-fondo-hover: var(--gray-tint);
+  --control-fondo-pulsado: #e4e8ee;
+  /* Deshabilitado: colores propios en vez de opacidad (con opacity .6 el
+     blanco sobre el azul quedaba en 3.4:1). Texto 6.2:1 sobre su fondo. */
+  --deshabilitado-fondo: #e9edf3;
+  --deshabilitado-borde: #c9d0db;
+  --deshabilitado-texto: var(--muted);
 
   --z-modal: 50;
   --z-bell-panel: 400;
@@ -162,6 +212,18 @@
   --z-confirm: 3100;
   --z-dropdown-menu: 3200;
   --z-critical-alert: 3300;
+}
+
+/* Movimiento reducido: los tokens de movimiento valen «nada». Las
+   transiciones siguen corriendo, pero solo cambian color y opacidad. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mov-pulsado: 1;
+    --mov-escala-entrada: 1;
+    --mov-entrada: 0px;
+    --mov-desliza: 0px;
+    --mov-halo: 1;
+  }
 }
 
 /* Breakpoints de referencia:

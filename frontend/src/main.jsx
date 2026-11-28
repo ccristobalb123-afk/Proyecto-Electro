@@ -8,6 +8,7 @@ import "./styles/tokens.css";
 // no se importa acá: entra por tailwind.css. Ver docs/tailwind.md.
 import "./styles/tailwind.css";
 import "./styles/foco.css";
+import "./styles/controles.css";
 import "./styles/motion.css";
 import "./styles/responsive.css";
 import "./styles/tarjetas.css";

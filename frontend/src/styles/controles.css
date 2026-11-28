@@ -1,0 +1,125 @@
+/* ============================================================
+   Estados de los controles de formulario: hover, foco, error,
+   deshabilitado y solo lectura de los campos (input, select, textarea),
+   de los buscadores y de las opciones con casilla o radio.
+   SIN capa a propósito, como foco.css: el reposo de cada campo lo fijan
+   clases de Tailwind repartidas en ~10 definiciones (CAMPO de
+   clasesModal.js, CAMPO_INPUT de clasesAuth.js, PasswordField, OtpInput,
+   el campo de ConfirmDialog, AVISO_INPUT, filters.css…). Un estado escrito
+   como clase en cada una sería copiar lo mismo diez veces; acá, sin capa,
+   le gana al reposo de todas a la vez, y lo que no es estado (alto,
+   relleno, letra, color de reposo) sigue en sus clases.
+   El anillo de foco NO va acá: sigue en foco.css (regla global y
+   excepciones). Acá solo cambian el borde y el fondo.
+   Colores y tiempos: tokens.css («Estados de los controles»).
+   ============================================================ */
+
+/* Campos con borde propio. Quedan fuera los campos sin borde que van
+   dentro de una caja (los buscadores: el estado se dibuja en la caja) y
+   las casillas, radios y archivos. */
+:where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"]), select, textarea):not(
+    :where(.search, .global-search) *
+  ) {
+  transition:
+    border-color var(--duracion-1) var(--curva-estandar),
+    background-color var(--duracion-1) var(--curva-estandar),
+    color var(--duracion-1) var(--curva-estandar);
+}
+
+/* Hover: el borde se oscurece (8.9:1 sobre blanco). */
+@media (hover: hover) {
+  :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"]), select, textarea):hover:not(
+      :focus,
+      :disabled,
+      [readonly],
+      [aria-invalid="true"],
+      :where(.search, .global-search) *
+    ) {
+    border-color: var(--campo-borde-hover);
+  }
+}
+
+/* Foco: borde del color de acción y fondo apenas teñido. */
+:where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"]), select, textarea):focus:not(
+    [aria-invalid="true"],
+    [readonly],
+    :where(.search, .global-search) *
+  ) {
+  border-color: var(--accion);
+  background-color: var(--campo-fondo-foco);
+}
+
+/* Error (aria-invalid): borde rojo oscuro y fondo teñido, también con el
+   foco; el anillo rojo está en foco.css. */
+:is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--danger-dark);
+  background-color: var(--campo-fondo-error);
+}
+
+/* Deshabilitado: legible (6.2:1) y distinto del de solo lectura. No se
+   aplica mientras un modal guarda (.modal-cuerpo:disabled): ahí los
+   campos solo se atenúan (Modal.jsx), para que no parezca un error. */
+:is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea):disabled:not(
+    .modal-cuerpo:disabled *,
+    :where(.search, .global-search) *
+  ) {
+  opacity: 1;
+  background-color: var(--deshabilitado-fondo);
+  border-color: var(--deshabilitado-borde);
+  color: var(--deshabilitado-texto);
+  -webkit-text-fill-color: var(--deshabilitado-texto);
+  cursor: not-allowed;
+}
+
+/* Solo lectura: fondo gris de la app y borde punteado (hoy ningún campo lo
+   usa; queda definido para que no herede el aspecto de editable). */
+:is(input, textarea)[readonly]:not(:disabled) {
+  background-color: var(--paper);
+  border-style: dashed;
+  border-color: var(--border-control);
+  color: var(--text);
+}
+
+/* ---------- Buscadores (caja con lupa) ----------
+   El campo no tiene borde: hover y foco se dibujan en la caja. El anillo
+   sigue en filters.css (.filters .search) y en GlobalSearch.jsx. */
+:is(.filters .search, .global-search) {
+  transition:
+    border-color var(--duracion-1) var(--curva-estandar),
+    background-color var(--duracion-1) var(--curva-estandar);
+}
+
+@media (hover: hover) {
+  :is(.filters .search, .global-search):hover:not(:focus-within) {
+    border-color: var(--campo-borde-hover);
+  }
+}
+
+:is(.filters .search, .global-search):focus-within {
+  border-color: var(--accion);
+  background-color: var(--campo-fondo-foco);
+}
+
+/* ---------- Casillas y radios ----------
+   Color de marca en vez del azul del navegador. */
+input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--accion);
+}
+
+/* Opciones con borde (Empresa dueña, IGV, Boleta/Factura, ventanas de
+   Administración): hover con fondo gris en las no elegidas. Las clases
+   gancho son las de siempre (co-choice, igv-choice, modulos-check). */
+:is(.co-choice, .igv-choice, .modulos-check) label {
+  transition:
+    background-color var(--duracion-1) var(--curva-estandar),
+    border-color var(--duracion-1) var(--curva-estandar),
+    color var(--duracion-1) var(--curva-estandar);
+}
+
+@media (hover: hover) {
+  :is(.co-choice, .igv-choice, .modulos-check) label:hover:not(:has(input:checked), :has(input:disabled)) {
+    border-color: var(--border-control);
+    background-color: var(--control-fondo-hover);
+    color: var(--text);
+  }
+}

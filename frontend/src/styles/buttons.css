@@ -21,24 +21,89 @@
   align-items: center;
   gap: 6px;
   box-shadow: var(--shadow-boton);
-  transition: background 0.15s ease;
+}
+
+/* ---------- Estados compartidos de todos los botones ----------
+   Colores en --duracion-1; el pulsado se hunde (--mov-pulsado, 98 %) en
+   --duracion-pulsado, sin esperar: el clic actúa igual. Con movimiento
+   reducido --mov-pulsado vale 1 (tokens.css) y solo cambia el color. */
+.btn-primary,
+.btn-danger,
+.btn-secondary,
+.btn-outline-sm,
+.icon-btn {
+  position: relative;
+  transition:
+    background-color var(--duracion-1) var(--curva-estandar),
+    border-color var(--duracion-1) var(--curva-estandar),
+    color var(--duracion-1) var(--curva-estandar),
+    transform var(--duracion-2) var(--curva-salida);
+}
+
+:is(.btn-primary, .btn-danger, .btn-secondary, .btn-outline-sm, .icon-btn):active:not(:disabled) {
+  transform: scale(var(--mov-pulsado));
+  transition-duration: var(--duracion-1), var(--duracion-1), var(--duracion-1), var(--duracion-pulsado);
+}
+
+/* Halo de foco: aparece detrás del anillo de styles/foco.css, que no se
+   toca (es el que garantiza el foco visible). Solo opacidad y escala. */
+:is(.btn-primary, .btn-danger, .btn-secondary, .btn-outline-sm, .icon-btn)::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: calc(var(--radio-m) + 6px);
+  border: 3px solid var(--halo-foco);
+  opacity: 0;
+  transform: scale(var(--mov-halo));
+  transition:
+    opacity var(--duracion-2) var(--curva-salida),
+    transform var(--duracion-2) var(--curva-salida);
+  pointer-events: none;
+}
+
+:is(.btn-outline-sm, .icon-btn)::after {
+  border-radius: calc(var(--radio-s) + 6px);
+}
+
+:is(.btn-danger, .btn-outline-sm--peligro, .icon-btn--peligro)::after {
+  border-color: var(--halo-foco-peligro);
+}
+
+:is(.btn-primary, .btn-danger, .btn-secondary, .btn-outline-sm, .icon-btn):focus-visible::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Deshabilitado legible: colores propios (6.2:1) en vez de opacidad.
+   Mientras carga (BotonCarga, aria-busy) conserva su color normal. */
+:is(.btn-primary, .btn-danger, .btn-secondary, .btn-outline-sm, .icon-btn):disabled:not([aria-busy="true"]) {
+  opacity: 1;
+  background: var(--deshabilitado-fondo);
+  border-color: var(--deshabilitado-borde);
+  color: var(--deshabilitado-texto);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Los que no tienen borde dibujan el contorno por dentro: así no cambian
+   de tamaño al deshabilitarse. */
+:is(.btn-primary, .btn-danger):disabled:not([aria-busy="true"]) {
+  box-shadow: inset 0 0 0 1px var(--deshabilitado-borde);
+}
+
+.icon-btn:disabled:not([aria-busy="true"]) svg {
+  color: var(--deshabilitado-texto);
 }
 
 @media (hover: hover) {
-  .btn-primary:hover {
+  .btn-primary:hover:not(:disabled) {
     background: var(--accion-dark);
   }
 }
 
-/* Presionado: el tono oscuro y sin sombra (en el Login, además, se achica) */
+/* Presionado: el tono oscuro y sin sombra */
 .btn-primary:active:not(:disabled) {
   background: var(--accion-dark);
-  box-shadow: none;
-}
-
-.btn-primary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
   box-shadow: none;
 }
 
@@ -46,8 +111,8 @@
 .icon-btn {
   width: 30px;
   height: 30px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
+  border-radius: var(--radio-s);
+  border: 1px solid var(--control-borde-suave);
   background: var(--card);
   display: flex;
   align-items: center;
@@ -55,9 +120,14 @@
 }
 
 @media (hover: hover) {
-  .icon-btn:hover {
-    background: var(--paper);
+  .icon-btn:hover:not(:disabled) {
+    background: var(--control-fondo-hover);
+    border-color: var(--border-control);
   }
+}
+
+.icon-btn:active:not(:disabled) {
+  background: var(--control-fondo-pulsado);
 }
 
 .icon-btn svg {
@@ -73,21 +143,16 @@
 }
 
 @media (hover: hover) {
-  .icon-btn--peligro:hover {
-    border-color: var(--danger);
+  .icon-btn--peligro:hover:not(:disabled) {
+    border-color: var(--danger-dark);
     background: var(--danger-tint);
   }
 }
 
-.icon-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .btn-outline-sm {
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-borde-suave);
   background: var(--card);
-  border-radius: 7px;
+  border-radius: var(--radio-s);
   padding: 7px 12px;
   font-size: 12px;
   font-weight: 600;
@@ -97,9 +162,11 @@
   gap: 5px;
 }
 
+/* Texto en --danger-dark: --danger sobre blanco daba 4.6:1 justo en el
+   límite; --danger-dark da 8.4:1. El borde sigue en --danger. */
 .btn-outline-sm--peligro {
   border-color: var(--danger);
-  color: var(--danger);
+  color: var(--danger-dark);
 }
 
 /* Acción secundaria con el color principal (junto a un .btn-primary). */
@@ -108,30 +175,31 @@
   color: var(--accion-dark);
 }
 
+/* Hover de los botones chicos: fondo gris y borde más oscuro (antes solo
+   cambiaba el borde, casi no se notaba). Las variantes van después y le
+   ganan por orden. */
 @media (hover: hover) {
-  .btn-outline-sm--primario:hover {
+  .btn-outline-sm:hover:not(:disabled) {
+    background: var(--control-fondo-hover);
+    border-color: var(--border-control);
+    color: var(--text);
+  }
+
+  .btn-outline-sm--primario:hover:not(:disabled) {
     border-color: var(--accion-dark);
     color: var(--accion-dark);
     background: var(--accion-tint);
   }
-}
 
-@media (hover: hover) {
-  .btn-outline-sm--peligro:hover {
+  .btn-outline-sm--peligro:hover:not(:disabled) {
+    border-color: var(--danger-dark);
+    color: var(--danger-dark);
     background: var(--danger-tint);
   }
 }
 
-@media (hover: hover) {
-  .btn-outline-sm:hover {
-    border-color: var(--electro);
-    color: var(--electro-dark);
-  }
-}
-
-.btn-outline-sm:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.btn-outline-sm:active:not(:disabled) {
+  background: var(--control-fondo-pulsado);
 }
 
 .btn-danger {
@@ -145,14 +213,34 @@
 }
 
 @media (hover: hover) {
-  .btn-danger:hover {
+  .btn-danger:hover:not(:disabled) {
     background: var(--danger-dark);
   }
 }
 
-.btn-danger:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+/* Secundario de los modales («Cancelar», BOTON_SECUNDARIO de
+   clasesModal.js). Antes iba todo en clases; queda acá para compartir los
+   estados con los demás botones. */
+.btn-secondary {
+  border: 1px solid var(--control-borde-suave);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 10px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+@media (hover: hover) {
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--control-fondo-hover);
+    border-color: var(--border-control);
+    color: var(--text);
+  }
+}
+
+.btn-secondary:active:not(:disabled) {
+  background: var(--control-fondo-pulsado);
 }
 
 /* Utilidad para ocultar visualmente un <input type="file"> nativo detrás
@@ -175,12 +263,16 @@
   font-size: 12px;
   color: var(--link);
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
   cursor: pointer;
   align-self: flex-start;
+  transition: color var(--duracion-1) var(--curva-estandar);
 }
 
 @media (hover: hover) {
   .link-button:hover {
     color: var(--link-hover);
+    text-decoration-thickness: 2px;
   }
 }

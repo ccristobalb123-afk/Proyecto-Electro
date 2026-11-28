@@ -53,7 +53,7 @@ function CircuitoDeFondo() {
   );
 }
 
-const EMPRESA = "rounded-[20px] border border-ink-border px-3 py-1";
+const EMPRESA = "rounded-lg border border-ink-border px-3 py-1";
 
 /**
  * Carcasa compartida del Login y de "Restablecer contraseña": panel navy con

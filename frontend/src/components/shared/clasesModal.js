@@ -32,10 +32,11 @@ export const ACCIONES = `${ACCIONES_FILA} ${BARRA_APAISADO} apaisado:mt-2
 export const ACCIONES_VISOR = `${ACCIONES_FILA} ${BARRA_APAISADO} mt-3 shrink-0 max-md:[&&>a]:[flex:1_1_0]
   max-md:-bottom-5 max-md:z-1 max-md:[background:none]`;
 
-// Botón secundario ("Cancelar", "Descargar"). "btn-secondary" queda como
-// gancho: responsive.css (44px táctiles).
-export const BOTON_SECUNDARIO = `btn-secondary rounded border border-border [background:var(--card)] px-[18px] py-2.5 text-[13.5px] font-semibold text-muted
-  disabled:cursor-not-allowed disabled:opacity-55`;
+// Botón secundario ("Cancelar", "Descargar"): su aspecto y sus estados
+// (hover, pulsado, foco, deshabilitado) están en .btn-secondary
+// (buttons.css), con los demás botones. También es gancho de responsive.css
+// (44px táctiles).
+export const BOTON_SECUNDARIO = "btn-secondary";
 
 // Texto de lista vacía o de carga dentro de un modal ("Aún no hay historial").
 export const MENSAJE_VACIO = "py-5 text-[13px] text-muted";
@@ -129,7 +130,8 @@ export const AVISO_TEXTO = "text-[13px] text-volt-dark";
 // como gancho: Modal.jsx (campos atenuados mientras se guarda).
 export const DROPZONE = `dropzone mb-5 cursor-pointer rounded border-[1.5px] p-[22px] text-center
   [&_svg]:mb-2 [&_svg]:text-muted-2 [&_p]:text-[13px] [&_p_b]:text-link`;
-export const DROPZONE_SIN_ARCHIVO = "border-dashed border-border hover:border-accion hover:[background:var(--gray-tint)] [&_p]:text-muted";
+export const DROPZONE_SIN_ARCHIVO = `border-dashed border-border hover:border-accion hover:[background:var(--gray-tint)] [&_p]:text-muted
+  [transition:background-color_var(--duracion-1)_var(--curva-estandar),border-color_var(--duracion-1)_var(--curva-estandar)]`;
 export const DROPZONE_CON_ARCHIVO = "border-solid border-success [background:var(--success-tint)] [&_p]:text-success-dark";
 
 // Opciones lado a lado (IGV incluido/agregar, Boleta/Factura). Con OPCIONES,

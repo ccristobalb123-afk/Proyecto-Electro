@@ -9,7 +9,7 @@
   font-size: var(--fs-xs);
   font-weight: 600;
   padding: 3px 9px;
-  border-radius: 6px;
+  border-radius: var(--radio-s);
 }
 
 .co-badge.corevex {

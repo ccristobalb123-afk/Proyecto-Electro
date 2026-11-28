@@ -31,7 +31,7 @@ export { ESTADO_PUNTO };
 // Tabla de Contratos (escritorio).
 export const TABLA = "w-full border-collapse overflow-hidden rounded-lg border border-border [background:var(--card)]";
 export const TH = "border-b border-b-border [background:var(--paper)] px-[18px] py-3 text-left text-xs font-semibold uppercase tracking-[0.03em] text-muted";
-export const FILA = "[&:last-child>td]:[border-bottom:none] hover:bg-gray-tint";
+export const FILA = "[&:last-child>td]:[border-bottom:none] hover:bg-gray-tint [transition:background-color_var(--duracion-1)_var(--curva-estandar)]";
 const TD = "border-b border-b-border px-[18px] py-3.5";
 export const CELDA = `${TD} text-[13.5px]`;
 export const CELDA_CODIGO = `${TD} [font-family:var(--font-mono)] text-[12.5px] text-muted`;

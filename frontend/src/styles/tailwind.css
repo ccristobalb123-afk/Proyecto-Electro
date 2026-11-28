@@ -145,7 +145,8 @@
   /* Espaciado: --space-N → p-N, m-N, gap-N… (N × 4px, igual que tokens) */
   --spacing: var(--space-1);
 
-  /* Radios: --radius → rounded, --radius-lg → rounded-lg */
+  /* Radios: --radio-s → rounded-sm, --radius → rounded, --radius-lg → rounded-lg */
+  --radius-sm: var(--radio-s);
   --radius: var(--radius);
   --radius-lg: var(--radius-lg);
 

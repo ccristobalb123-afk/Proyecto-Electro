@@ -17,7 +17,7 @@
  * gana en display y letra (bloque, 13px): igual que antes con la regla
  * bloqueada de Modal.css (.form-field label.doc-chip).
  */
-const FORMA = "doc-chip inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-[5px] text-[12.5px] font-medium no-underline";
+const FORMA = "doc-chip inline-flex items-center gap-1.5 rounded-sm px-2.5 py-[5px] text-[12.5px] font-medium no-underline";
 const HOVER_COBRE = "hover:[background:color-mix(in_srgb,var(--accion-tint),var(--accion)_12%)]";
 
 export const CHIP_DOC = `${FORMA} [border:none] [background:var(--accion-tint)] text-accion-dark ${HOVER_COBRE}`;
@@ -32,5 +32,5 @@ export const CHIP_DOC_OPCIONAL_VEHICULO = `${OPCIONAL} ${HOVER_COBRE}`; // docum
 // En un <button> (BotonVerArchivo) la letra, el fondo, el borde, el relleno y
 // el color suben su especificidad con [&&]: para ganarle a las clases propias
 // del botón ([font:inherit], [background:none], p-0…).
-export const CHIP_DOC_BOTON = `doc-chip inline-flex items-center gap-1.5 rounded-[6px] [&&]:px-2.5 [&&]:py-[5px] [&&]:text-[12.5px] [&&]:font-medium no-underline
+export const CHIP_DOC_BOTON = `doc-chip inline-flex items-center gap-1.5 rounded-sm [&&]:px-2.5 [&&]:py-[5px] [&&]:text-[12.5px] [&&]:font-medium no-underline
   [&&]:[border:none] [&&]:[background:var(--accion-tint)] [&&]:text-accion-dark [&&]:hover:[background:color-mix(in_srgb,var(--accion-tint),var(--accion)_12%)]`;

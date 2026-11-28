@@ -326,12 +326,11 @@ Componentes y pantallas:
 |---|---|---|---|
 | `components/auth/AuthShell.css` | 3 `@keyframes` (paso, riel y fondo del acceso) | animaciones de entrada | (a) |
 | `components/auth/AuthForm.css` | `@keyframes` del mensaje de error | animación | (a) |
-| `components/shared/Carga.css` | `@keyframes` del giro del spinner | animación | (a) |
+| `components/shared/Carga.css` | `@keyframes` del giro del spinner y del latido de los esqueletos (`esqueleto-latido`) | animaciones | (a) |
 | `components/shared/Loading.css` | `@keyframes` del pulso del texto | animación | (a) |
-| `components/shared/NotificacionesBell.css` | `@keyframes` de entrada del panel | animación (`motion.css` la cambia por un fundido) | (a) |
 | `components/shared/VisorArchivo.css` | 2 `@keyframes` (fondo y visor) | animaciones de entrada | (a) |
 | `components/shared/AvisoInactividad.css` | `@keyframes` del pulso del ícono | animación (`motion.css` la quita con movimiento reducido) | (a) |
-| `components/shared/ToastContainer.css` | 2 `@keyframes` y `body:has(.modal-overlay.open, .confirm-overlay) .toast` (sin toques; los de éxito, ocultos) | animaciones; la otra regla depende de si hay un modal o diálogo abierto | (a), (c) |
+| `components/shared/ToastContainer.css` | `body:has(.modal-overlay.open, .confirm-overlay) .toast` (sin toques; los de éxito, ocultos) | depende de si hay un modal o diálogo abierto (los `@keyframes` pasaron a `motion.css`) | (c) |
 | `components/shared/Modal.css` | 4 `@keyframes` de la variante «seguridad»; cursor «trabajando» en los campos del modal bloqueado (`.modal-cuerpo:disabled :is(…)`); cursor de mano de los botones de foto del equipo | animaciones; los dos cursores son una cadena de reglas sin capa: la primera le gana a las clases de cursor de cada campo y la segunda le gana a la primera por orden | (a), (b) |
 | `pages/Administracion.css` | cursor de mano de la casilla SuperAdmin mientras se guarda | eslabón de la misma cadena: le gana por orden al cursor «trabajando» de `Modal.css` | (b) |
 | `components/operaciones/EquiposCards.css` | `margin-top: 0` de «Completar datos» / «Renovar fechas» | le gana a `html .link-button` táctil de `responsive.css`; como clase perdería y el botón subiría 12 px | (b) |
@@ -346,9 +345,10 @@ Componentes y pantallas:
 | `base.css` | `base` | lo que queda del «reboot» de Bootstrap |
 | `etiquetas.css` | `base` | reglas de etiqueta globales (`*`, `html/body/#root`, `body`, `button`, `a`) |
 | `buttons.css`, `badges.css`, `filters.css` | `components` | clases globales compartidas (`.btn-primary`, `.btn-outline-sm`, `.link-button`, `.co-badge`, barra de filtros); una clase de Tailwind les gana |
-| `foco.css` | sin capa | regla global de foco y sus 5 excepciones |
+| `foco.css` | sin capa | regla global de foco (input, button, select, textarea), el anillo rojo de los campos con error y sus 5 excepciones |
+| `controles.css` | sin capa | estados de los campos (hover, foco, error, deshabilitado, solo lectura), de las cajas de búsqueda y de las opciones con casilla o radio |
 | `responsive.css` | sin capa | celular y 44 px táctiles |
-| `motion.css` | sin capa | movimiento reducido y `@keyframes fade-in` |
+| `motion.css` | sin capa | movimiento reducido y los `@keyframes` compartidos de entrada y salida (`fade-in`, `fade-out`, `surgir`, `desvanecer`, `surgir-abajo`, `desvanecer-arriba`, `deslizar-…`) |
 | `tarjetas.css` | sin capa | borde suave de tarjetas y paneles |
 
 ### Lo que se queda sin capa y por qué
@@ -364,10 +364,11 @@ capa, al lado de la regla.
 |---|---|---|
 | `tokens.css` — `:root` | variables | son la fuente de valores, no reglas que compitan |
 | `tokens.css` — `.sr-only` | texto solo para lectores de pantalla | se deja con su definición: la de Tailwind agrega `clip-path` y no es igual (está excluida en `tailwind.css`) |
-| `foco.css` — `input:focus-visible, button:focus-visible` | anillo de foco de teclado | red de seguridad: ninguna clase debe poder quitarlo |
+| `foco.css` — `input/button/select/textarea:focus-visible` | anillo de foco de teclado | red de seguridad: ninguna clase debe poder quitarlo |
+| `controles.css` | estados de los campos y opciones (borde y fondo en hover, foco, error, deshabilitado, solo lectura) | el reposo de cada campo está en ~10 definiciones de clases; el estado tiene que ganarles a todas sin copiarse en cada una |
 | `foco.css` — excepciones (`.global-search input:focus`, `.filters .search input:focus`, `.confirm-palabra input:focus-visible`, `.persona-cursos__cabecera:focus-visible`, `.btn-seguir-conectado:focus-visible`) | sin anillo en los dos buscadores (lo dibuja la caja), anillo rojo en «escribe ELIMINAR», anillo por dentro en la fila de las fichas, anillo `--accion-dark` en «Seguir conectado» | para cambiar la regla global hay que estar sin capa y con más especificidad que 0-1-1 |
 | `responsive.css` | celular y 44 px táctiles (`html .x`) | ajustes que deben ganar siempre |
-| `motion.css` | movimiento reducido (`html .x`) y `@keyframes fade-in` | idem: con movimiento reducido no debe moverse nada aunque una clase lo pida |
+| `motion.css` | movimiento reducido (`html .x`) y `@keyframes` de entrada y salida | idem: con movimiento reducido no debe moverse nada aunque una clase lo pida |
 | `tarjetas.css` | borde suave de tarjetas y fichas | un solo lugar para el borde, que gana a la clase de cada tarjeta |
 | `@keyframes` del `.css` de cada componente | animaciones | un `@keyframes` no compite con las clases; se queda junto al componente que lo usa (`animate-[nombre_…]`) |
 | reglas (b) y (c) de componentes y pantallas | ver el inventario | (b): tienen que ganarle a otra regla sin capa; (c): dependen de otro componente |
@@ -456,12 +457,12 @@ regla sin capa, regla 9, o lo que una clase no puede expresar):
 | Estado de error | `EstadoError.jsx` | ninguno (`EstadoError.css` se eliminó) |
 | Estructura (menú lateral, topbar, contenido) | `AppShell.jsx` | ninguno (`AppShell.css` se eliminó). El botón de acción de cada pantalla en el topbar va con clases en su contenedor (`TOPBAR_ACCION`, `[&_.btn-primary]:…`, y en ≤400 px solo el «+»). Clases que quedan como gancho: `sidebar` (`motion.css`), `sidebar-cerrar`, `hamburger-btn`, `logout-btn`, `nav` (`responsive.css`), `main` (`responsive.css`, `tarjetas.css`) y `topbar-accion-texto` (el texto de ese botón, en las pantallas; `TOPBAR_ACCION` lo oculta en ≤400 px) |
 | Buscador global | `GlobalSearch.jsx` | ninguno (`GlobalSearch.css` se eliminó): el `outline: none` del campo está en `foco.css` con las demás excepciones de foco. Ganchos: `search` y `global-search` (`responsive.css`). Las reglas de `.search` que compartían las barras de filtros pasaron, iguales, a `filters.css` como `.filters .search` |
-| Campana de notificaciones | `NotificacionesBell.jsx`, `EtiquetaUrgencia.jsx` | `NotificacionesBell.css`: solo el `@keyframes` del panel. `EtiquetaUrgencia.css` se eliminó. Ganchos: `notificaciones-bell__boton`, `__cerrar`, `__push-toggle` (`responsive.css`) y `__panel` (`motion.css`) |
-| Avisos (toasts) | `ToastContainer.jsx` | `ToastContainer.css`: los `@keyframes` de entrada y la regla que oculta o deja pasar los toques de los avisos con un modal abierto (`body:has(...)`: depende del estado de otro componente). Ganchos: `toast`, `toast--{tipo}` (`ToastContainer.css`, `motion.css`) y `toast__cerrar` (`responsive.css`) |
+| Campana de notificaciones | `NotificacionesBell.jsx`, `EtiquetaUrgencia.jsx` | ninguno (`NotificacionesBell.css` y `EtiquetaUrgencia.css` se eliminaron; la entrada y la salida del panel usan `surgir-abajo` / `desvanecer-arriba` de `motion.css` y `useSalidaAnimada`). Ganchos: `notificaciones-bell__boton`, `__cerrar`, `__push-toggle` (`responsive.css`) y `__panel` (`motion.css`) |
+| Avisos (toasts) | `ToastContainer.jsx` | `ToastContainer.css`: solo la regla que oculta o deja pasar los toques de los avisos con un modal abierto (`body:has(...)`: depende del estado de otro componente). Ganchos: `toast`, `toast--{tipo}` (`ToastContainer.css`, `motion.css`) y `toast__cerrar` (`responsive.css`) |
 | Dashboard | `Dashboard.jsx` (+ `className` en `EtiquetaUrgencia.jsx`) | ninguno (`Dashboard.css` se eliminó). «Ver todos» lleva `mt-0 text-sm`; en pantallas táctiles manda, como antes, el margen de la regla táctil de `responsive.css`. El relleno de la carga del gráfico va en clases (`<Loading compacto>`) |
 | Modal compartido (contenedor, fondo, encabezado, pie, línea de tiempo y variante «seguridad» con su hoja inferior en celular) | `Modal.jsx`, `clasesModal.js` | `Modal.css`: los `@keyframes` de la variante «seguridad»; el cursor de «trabajando» sobre los campos mientras se guarda (`.modal-cuerpo:disabled :is(input, select, textarea, label)`: etiquetas de las pantallas fijan `cursor: pointer` en reglas sin capa), y lo bloqueado en los campos (fila siguiente) |
 | Campos de formulario de los modales | `clasesModal.js` (`CAMPO`, `FILA`, `ERROR_CAMPO`, `AYUDA`, `AVISO…`, `DROPZONE…`, `OPCION…`, `BOTON_SECUNDARIO`…), usadas en `Modal.jsx` (empresa, aviso de vencimiento, IGV, detracción) y en cada formulario (`ModalNuevo*`, `ModalEditar*`, `ModalInspeccion`, `ModalTiposEquipo`, `FotosEquipo`, `CamposEquipo`, `CamposDocumentosVehiculo`, `ModalDocumentos`, `Administracion.jsx`…) | `Modal.css`: solo el cursor de mano de «Tomar foto» / «Elegir archivo» de las fotos del equipo mientras se guarda (`.foto-equipo__botones label.btn-outline-sm`: le gana por venir después a la regla del cursor «trabajando», las dos sin capa; como clase perdería). Lo demás de esos botones, de «Mantener la actual» y la letra de los botones de archivo de Nuevo gasto va en clases (`FotosEquipo.jsx`, `ModalNuevoGasto.jsx`); como la etiqueta general del campo (`[&_label]`, 0-1-1) le gana a una clase sola, el display y la letra van con `[&&]:`. Ganchos: `form-field` (`responsive.css`, `Administracion.css`), `form-row` (`responsive.css`), `campo-ayuda` (`Operaciones.css`), `co-choice`, `igv-choice` (`responsive.css`), `aviso-input-row`, `btn-secondary` (`responsive.css`), `dropzone`, `foto-equipo__botones` (el cursor de arriba), `foto-equipo-slot` (campos atenuados mientras se guarda) |
-| Botón con carga y spinner | `Carga.jsx` | `Carga.css`: solo el `@keyframes` del giro. Display, alineación, separación y el aspecto «ocupado» (`:disabled` sin atenuar, cursor de «trabajando») van en clases (`BOTON_CARGA`) |
+| Botón con carga, spinner y esqueletos | `Carga.jsx`, `Esqueleto.jsx` | `Carga.css`: solo los `@keyframes` del giro y del latido de los esqueletos. El botón con carga no cambia de ancho: el texto queda (invisible) y el giro va encima; con movimiento reducido, sin giro y con el gerundio visible. Display, alineación, separación y el aspecto «ocupado» (`:disabled` sin atenuar, cursor de «trabajando») van en clases (`BOTON_CARGA`) |
 | Bloque de carga | `Loading.jsx` | `Loading.css`: solo el `@keyframes` del pulso del texto |
 | Aviso de inactividad | `AvisoInactividad.jsx`, `clasesAviso.js` | `AvisoInactividad.css`: solo el `@keyframes` del pulso del ícono. El anillo de foco de «Seguir conectado» (`--accion-dark`) pasó a `foco.css`, y la regla de movimiento reducido duplicada se borró (ya estaba en `motion.css`). El párrafo `.sr-only` del anuncio lleva las clases de texto de la tarjeta, como antes, pero su margen ahora es el de `.sr-only` (`-1px`; antes la regla `.aviso-inactividad-card p` le ponía `0 0 24px`): está fuera del flujo y oculto, no cambia ningún píxel. ≤400 px con `max-[401px]:`. Ganchos: `aviso-inactividad-icono-container` (`motion.css`) y `btn-seguir-conectado` (`responsive.css`, `foco.css`). El fondo lleva solo `-webkit-backdrop-filter` (ver «Detalles») |
 | Diálogo de confirmación | `ConfirmDialog.jsx` | ninguno (`ConfirmDialog.css` se eliminó): el anillo de foco rojo del campo «escribe ELIMINAR» está en `foco.css` (`.confirm-palabra input:focus-visible`). Ganchos: `confirm-overlay` (`ToastContainer.css`), `btn-confirm-primary`, `-secondary`, `-danger` (`responsive.css`) y `confirm-palabra` (`foco.css`). El fondo lleva solo `-webkit-backdrop-filter` (ver «Detalles») |
@@ -483,6 +484,36 @@ regla sin capa, regla 9, o lo que una clase no puede expresar):
 - **Otros:** `Monto.jsx` / `Monto.css` y `MenuAcciones.jsx` / `MenuAcciones.css` se borraron: no se usaban.
 - **Globales** (`styles/`): `buttons.css`, `badges.css` y `filters.css`
   siguen como CSS, pero en la capa `components` (ver arriba).
-  `foco.css`, `tarjetas.css`, `motion.css` y `responsive.css` quedan sin
-  capa. `tokens.css`, `base.css` y `etiquetas.css` no se migran: son la
+  `foco.css`, `controles.css`, `tarjetas.css`, `motion.css` y
+  `responsive.css` quedan sin capa. `tokens.css`, `base.css` y `etiquetas.css` no se migran: son la
   fuente de valores y la base.
+
+## Estados de interacción (tokens)
+
+Desde la tanda de interacción (variante A del catálogo de propuestas):
+
+- **Radios:** `--radio-s` 8 px (`rounded-sm`), `--radio-m` 12 px
+  (`rounded`, alias `--radius`), `--radio-l` 20 px (`rounded-lg`, alias
+  `--radius-lg`) y `--radio-pildora`. No se escriben radios a mano.
+- **Sombras:** `--sombra-1` (apoyado: tarjetas, paneles) y `--sombra-2`
+  (flota: modales, menús, campana, avisos). `--shadow-sm/-md/-lg` apuntan a
+  ellas. `--shadow-boton` sigue siendo la sombra de color del primario.
+- **Tiempos:** `--duracion-pulsado` 70 ms, `--duracion-1` 120 ms (hover,
+  color), `--duracion-2` 160 ms (foco, soltar), `--duracion-3` 180 ms
+  (entradas), `--duracion-salida` 120 ms. **Curvas:** `--curva-salida`
+  (entradas), `--curva-estandar` (colores), `--curva-acelera` (salidas).
+- **Movimiento:** `--mov-pulsado` (0.98), `--mov-escala-entrada` (0.96),
+  `--mov-entrada` (4 px), `--mov-desliza` (10 px), `--mov-halo` (0.9). Con
+  `prefers-reduced-motion` valen «nada» (`tokens.css`): solo cambian color y
+  opacidad, sin reglas duplicadas.
+- **Solo se animan `transform` y `opacity`** (los colores son transiciones
+  de color). Nada espera a una animación: el clic actúa en el mismo cuadro.
+- **Contraste:** deshabilitado `--deshabilitado-texto` sobre
+  `--deshabilitado-fondo` 6.2:1 (antes, con `opacity: .6`, el blanco sobre
+  el azul quedaba en 3.4:1); hover de campo `--campo-borde-hover` 8.9:1
+  sobre blanco; texto de `.btn-outline-sm--peligro` en `--danger-dark`
+  8.4:1.
+- **Botones** (`buttons.css`): `.btn-primary`, `.btn-danger`,
+  `.btn-secondary`, `.btn-outline-sm`, `.icon-btn` comparten transiciones,
+  pulsado, halo de foco (`::after`, detrás del anillo de `foco.css`) y
+  deshabilitado. Mientras cargan (`aria-busy`) conservan su color.

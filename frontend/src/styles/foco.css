@@ -12,11 +12,21 @@
    tenga más especificidad que 0-1-1.
    ============================================================ */
 
-/* Regla global: anillo de 2px en el color principal, separado 2px. */
+/* Regla global: anillo de 2px en el color principal, separado 2px.
+   select y textarea entran desde la tanda de interacción: antes quedaban
+   con el foco del navegador. Siguen siendo 0-1-1. */
 input:focus-visible,
-button:focus-visible {
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--accion);
   outline-offset: 2px;
+}
+
+/* Campo con error (aria-invalid, styles/controles.css): anillo rojo, del
+   mismo color que su borde. 0-2-1. */
+:is(input, select, textarea)[aria-invalid="true"]:focus-visible {
+  outline-color: var(--danger);
 }
 
 /* Buscador global del topbar (GlobalSearch.jsx): el campo no dibuja su

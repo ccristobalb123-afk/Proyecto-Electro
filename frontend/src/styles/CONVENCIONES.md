@@ -24,14 +24,17 @@ prioridad:
    `filters.css`, en ese orden. Las clases de Tailwind les ganan.
 3. `utilities`: las clases de Tailwind.
 4. Sin capa (siempre gana): las variables y `.sr-only` de `tokens.css`,
-   `foco.css` (la regla global de foco y sus excepciones), `responsive.css`
+   `foco.css` (la regla global de foco y sus excepciones), `controles.css`
+   (estados de campos y opciones: hover, foco, error, deshabilitado y solo
+   lectura), `responsive.css`
    (celular y 44 px táctiles), `motion.css` (movimiento reducido),
    `tarjetas.css` (borde de tarjetas) y lo que queda en el CSS de cada
    módulo (cada regla dice por qué no es una clase).
 
 **Regla de oro: lo que está sin capa le gana a cualquier clase de
-Tailwind**, sin importar la especificidad ni el orden. Los cuatro archivos sin
-capa a propósito (`foco.css`, `responsive.css`, `motion.css`, `tarjetas.css`)
+Tailwind**, sin importar la especificidad ni el orden. Los cinco archivos sin
+capa a propósito (`foco.css`, `controles.css`, `responsive.css`, `motion.css`,
+`tarjetas.css`)
 son "ajustes que ganan siempre": si una regla de ahí toca una propiedad,
 ninguna clase la puede cambiar. Para cambiar el
 anillo de foco de un control, agrega la excepción en `foco.css`, con su

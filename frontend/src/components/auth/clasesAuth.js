@@ -51,6 +51,6 @@ const VOLVER_BASE = `inline-flex items-center gap-0.5 p-0 text-base text-muted [
 export const VOLVER = `${VOLVER_BASE} m-0 mb-5 -ml-1`;
 export const VOLVER_ABAJO = `${VOLVER_BASE} m-0 mt-4`;
 
-const ICONO = "mb-4.5 flex size-11 items-center justify-center rounded-[10px]";
+const ICONO = "mb-4.5 flex size-11 items-center justify-center rounded";
 export const ICONO_PASO = `${ICONO} bg-volt-tint text-volt-dark`;
 export const ICONO_EXITO = `${ICONO} bg-success-tint text-success-dark`;

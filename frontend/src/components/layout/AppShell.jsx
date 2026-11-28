@@ -160,7 +160,7 @@ export function AppShell({ title, topbarExtra, children }) {
             </div>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {(usuario?.empresas || []).map((e) => (
-                <span key={e} className="rounded-[10px] border border-ink-border px-[7px] py-0.5 text-xs text-on-ink-muted">
+                <span key={e} className="rounded-(--radio-pildora) border border-ink-border px-[7px] py-0.5 text-xs text-on-ink-muted">
                   {e}
                 </span>
               ))}

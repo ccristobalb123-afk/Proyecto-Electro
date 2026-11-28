@@ -49,8 +49,9 @@ export const ESTADO_EQUIPO = Object.fromEntries(Object.entries(ESTADO_COLOR).map
 // Rótulo: gris; sobre "Asignado a" (azul) o "Qué tiene" (ámbar), del color del recuadro.
 const ETIQUETA_BASE = `${ETIQUETA_FORMA} mb-0.5`;
 export const ETIQUETA = `${ETIQUETA_BASE} text-muted-2`;
-export const ETIQUETA_ASIGNADO = `${ETIQUETA_BASE} text-electro-dark opacity-75`;
-export const ETIQUETA_ADVERTENCIA = `${ETIQUETA_BASE} text-volt-dark opacity-75`;
+// Sin opacidad: con opacity .75 quedaban en 4.4:1 y 3.7:1 sobre su recuadro.
+export const ETIQUETA_ASIGNADO = `${ETIQUETA_BASE} text-electro-dark`;
+export const ETIQUETA_ADVERTENCIA = `${ETIQUETA_BASE} text-volt-dark`;
 
 // Fotos: dos casillas (o las fotos) y el botón de editar encima.
 export const FOTOS_CAJA = "relative";
@@ -92,5 +93,5 @@ export const PIE = `mt-auto flex flex-col gap-2.5 border-t border-t-border bg-pa
 export const ACTUALIZANDO = "flex items-center gap-2 text-xs font-semibold text-muted";
 export const ACCIONES = "equipo-card-actions flex flex-wrap items-center gap-x-1.5 gap-y-2";
 export const CAMBIAR_ESTADO = "equipo-card-select flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.03em] text-muted";
-export const CAMBIAR_ESTADO_SELECT = `max-w-[62%] flex-1 rounded-[7px] border border-control [background:var(--card)] px-2 py-1.5 [font-family:var(--font-body)]
+export const CAMBIAR_ESTADO_SELECT = `max-w-[62%] flex-1 rounded-sm border border-control [background:var(--card)] px-2 py-1.5 [font-family:var(--font-body)]
   text-[12.5px] font-medium normal-case [letter-spacing:normal] text-text`;
