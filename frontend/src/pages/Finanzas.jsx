@@ -13,7 +13,8 @@ import { PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL, PESTANAS } from "../components
 import BarraFiltros from "../components/shared/BarraFiltros";
 import { useClaveDeEnlace } from "../hooks/useFiltrosEnUrl";
 import { useAuth } from "../context/AuthContext";
-import { EMPRESAS } from "../utils/empresas";
+import { opcionesEmpresa } from "../utils/empresas";
+import { useEmpresas } from "../hooks/useEmpresas";
 
 // Si llega un enlace con otros parámetros estando ya en esta página (un
 // aviso de la campana, el Dashboard, «atrás»), se vuelve a montar para
@@ -24,7 +25,6 @@ export default function FinanzasConEnlace() {
   return <Finanzas key={clave} />;
 }
 
-const OPCIONES_EMPRESA = EMPRESAS.map((e) => ({ valor: e.slug, texto: e.nombre }));
 const ESTADOS_PAGO = [
   { valor: "pendiente", texto: "Pendiente" },
   { valor: "parcial", texto: "Pago parcial" },
@@ -45,9 +45,9 @@ const BUSQUEDA = {
 // Los selectores de cada pestaña: Empresa en todas; Estado (con «Por
 // cobrar» / «Por pagar» = pendiente o pago parcial) en las de facturas;
 // Tipo de comprobante en Gastos.
-function filtrosDeLaPestana(f) {
+function filtrosDeLaPestana(f, empresas) {
   const empresa = {
-    id: "empresa", etiqueta: "Empresa", todos: "Todas las empresas", valor: f.filtroEmpresa, onCambio: f.setFiltroEmpresa, opciones: OPCIONES_EMPRESA,
+    id: "empresa", etiqueta: "Empresa", todos: "Todas las empresas", valor: f.filtroEmpresa, onCambio: f.setFiltroEmpresa, opciones: opcionesEmpresa(empresas),
   };
   if (f.tab === "gastos") {
     return [
@@ -67,6 +67,7 @@ function filtrosDeLaPestana(f) {
 function Finanzas() {
   const f = useFinanzasManager();
   const { usuario } = useAuth();
+  const empresas = useEmpresas();
 
   return (
     <AppShell
@@ -113,7 +114,7 @@ function Finanzas() {
 
       <BarraFiltros
         busqueda={{ id: "buscar-finanzas", ...BUSQUEDA[f.tab], valor: f.busqueda, onCambio: f.setBusqueda }}
-        filtros={filtrosDeLaPestana(f)}
+        filtros={filtrosDeLaPestana(f, empresas)}
       />
 
       <div id="panel-finanzas" role="tabpanel" aria-labelledby={`tab-${f.tab}`}>

@@ -12,16 +12,17 @@ import { useToast } from "../context/ToastContext";
 import { useConfirm } from "../context/ConfirmContext";
 import { valoresEquipoVacios, valoresParaEnviar, hoyEnPeru, fotosIniciales, fotosQueFaltan } from "../components/operaciones/camposEquipo";
 import { textoDia, textoMeses, vencimientoEfectivo } from "../utils/vigenciaInspeccion";
+import { empresaPorDefecto, slugsPermitidos } from "../utils/empresas";
 
 const normalizar = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 // Sin tipo preelegido: al elegirlo aparecen solo sus campos.
 function formEquipoVacio() {
-  return { categoria: "", empresa: "corevex", valores: valoresEquipoVacios(), fotos: [null, null] };
+  return { categoria: "", empresa: empresaPorDefecto(), valores: valoresEquipoVacios(), fotos: [null, null] };
 }
 
 function formVehiculoVacio() {
-  return { placa: "", tipoUnidad: "Camioneta", empresa: "corevex", cuadrilla: "", documentos: vehiculosService.documentosFormVacios() };
+  return { placa: "", tipoUnidad: "Camioneta", empresa: empresaPorDefecto(), cuadrilla: "", documentos: vehiculosService.documentosFormVacios() };
 }
 
 // Siempre interna (ya no se elige el tipo); las fotos arrancan en
@@ -59,7 +60,7 @@ export function useOperacionesManager() {
   const [historial, setHistorial] = useState({ de: null, items: [], asignaciones: null, error: null });
   const [intentoHistorial, setIntentoHistorial] = useState(0);
 
-  const [filtroEmpresa, setFiltroEmpresa] = useState(() => valorPermitido(searchParams.get("empresa"), ["corevex", "electro"]));
+  const [filtroEmpresa, setFiltroEmpresa] = useState(() => valorPermitido(searchParams.get("empresa"), slugsPermitidos()));
   // El tipo de equipo se acepta tal cual: la lista de tipos llega después.
   const [filtroCategoria, setFiltroCategoria] = useState(() => (tab === "equipos" ? searchParams.get("tipo") || "" : ""));
   const [filtroEstadoEquipo, setFiltroEstadoEquipo] = useState(() =>

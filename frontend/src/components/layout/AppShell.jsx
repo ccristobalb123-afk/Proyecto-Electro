@@ -14,7 +14,8 @@ import {
 } from "../icons/Icons";
 import NotificacionesBell from "../shared/NotificacionesBell";
 import EtiquetaEmpresa from "../shared/EtiquetaEmpresa";
-import { slugEmpresa } from "../../utils/empresas";
+import { empresasPermitidas } from "../../utils/empresas";
+import { useEmpresas } from "../../hooks/useEmpresas";
 import CambiarPasswordModal from "../shared/CambiarPasswordModal";
 import SesionesModal from "../shared/SesionesModal";
 import LimiteDeError from "../shared/LimiteDeError";
@@ -106,6 +107,7 @@ export function AppShell({ title, topbarExtra, children }) {
   const [modalPassword, setModalPassword] = useState(false);
   const [modalSesiones, setModalSesiones] = useState(false);
   const { usuario, tieneAcceso, logout } = useAuth();
+  const empresas = useEmpresas();
   const { mostrarToast } = useToast();
 
   // El cierre por inactividad y por duración máxima lo maneja
@@ -181,10 +183,10 @@ export function AppShell({ title, topbarExtra, children }) {
               {usuario?.nombre || "Invitado"}
             </div>
             <div className="mt-1 flex flex-wrap gap-1.5">
-              {/* Con el mismo color de cada empresa que en el resto de la app
-                  (vienen por nombre: "CorevexSAC"). */}
-              {(usuario?.empresas || []).map((e) => (
-                <EtiquetaEmpresa key={e} empresa={slugEmpresa(e)} />
+              {/* Las empresas del usuario, con el mismo color que en el resto
+                  de la app (lista de utils/empresas.js, siempre al día). */}
+              {empresasPermitidas(empresas).map((e) => (
+                <EtiquetaEmpresa key={e.slug} empresa={e.slug} />
               ))}
             </div>
           </div>

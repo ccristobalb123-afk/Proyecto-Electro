@@ -3,8 +3,27 @@ import * as authService from "../services/authService";
 import * as pushService from "../services/pushService";
 import { onSesionExpirada } from "../services/apiClient";
 import { anunciarCierre, escucharOtrasPestañas, guardarEstadoServidor } from "../services/sesionCompartida";
+import { listarEmpresas } from "../services/empresasService";
+import { establecerEmpresas } from "../utils/empresas";
 
 const AuthContext = createContext(null);
+
+// La lista de empresas (selectores, filtros y colores de las etiquetas,
+// ver utils/empresas.js) se carga ANTES de dar la sesión por abierta, para
+// que ninguna pantalla se pinte sin ella. Si falla (sin red un momento),
+// la sesión se abre igual y la lista se reintenta al volver a cargar.
+async function cargarEmpresas() {
+  try {
+    establecerEmpresas(await listarEmpresas());
+  } catch {
+    // La pantalla sigue funcionando; los filtros de empresa quedan vacíos.
+  }
+}
+
+async function conEmpresas(usuario) {
+  if (usuario) await cargarEmpresas();
+  return usuario;
+}
 
 // Código del servidor → motivo que muestra el login.
 const MOTIVO_POR_CODIGO = {
@@ -31,6 +50,7 @@ export function AuthProvider({ children }) {
   // de mandar al login al ver que `usuario` quedó en null.
   const terminarLocal = useCallback((motivo) => {
     setUsuario(null);
+    establecerEmpresas([]);
     setMotivoCierre(motivo || null);
   }, []);
 
@@ -39,6 +59,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     authService
       .obtenerUsuarioActual()
+      .then(conEmpresas)
       .then((u) => setUsuario(u))
       .catch(() => setUsuario(null))
       .finally(() => setEstado("listo"));
@@ -63,7 +84,7 @@ export function AuthProvider({ children }) {
       },
       onCambio: () => {
         if (!usuarioRef.current) {
-          authService.obtenerUsuarioActual().then((u) => {
+          authService.obtenerUsuarioActual().then(conEmpresas).then((u) => {
             if (u) {
               setMotivoCierre(null);
               setUsuario(u);
@@ -74,7 +95,8 @@ export function AuthProvider({ children }) {
     });
   }, [terminarLocal]);
 
-  function sesionIniciada(resultado) {
+  async function sesionIniciada(resultado) {
+    await cargarEmpresas();
     guardarEstadoServidor(resultado.sesion);
     setMotivoCierre(null);
     setUsuario(resultado.usuario);
@@ -85,13 +107,13 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (nombreUsuario, clave) => {
     const resultado = await authService.login(nombreUsuario, clave);
-    if (!resultado.requiereMfa) sesionIniciada(resultado);
+    if (!resultado.requiereMfa) await sesionIniciada(resultado);
     return resultado;
   }, []);
 
   const verificarMfa = useCallback(async (mfaToken, codigo) => {
     const resultado = await authService.verificarMfa(mfaToken, codigo);
-    sesionIniciada(resultado);
+    await sesionIniciada(resultado);
     return resultado;
   }, []);
 
@@ -143,6 +165,8 @@ export function AuthProvider({ children }) {
         cerrarSesion,
         sesionCerradaEnServidor,
         tieneAcceso,
+        // Tras dar de alta o editar una empresa (Administración › Empresas).
+        recargarEmpresas: cargarEmpresas,
       }}
     >
       {children}

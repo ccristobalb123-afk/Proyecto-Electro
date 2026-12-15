@@ -3,6 +3,7 @@ import { AppShell } from "../components/layout/AppShell";
 import { Modal, ModalActions } from "../components/shared/Modal";
 import ModalPasswordGenerada from "../components/administracion/ModalPasswordGenerada";
 import VigenciasInspeccion from "../components/administracion/VigenciasInspeccion";
+import EmpresasPanel from "../components/administracion/EmpresasPanel";
 import { PESTANAS, PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL } from "../components/shared/clasesPestanas";
 import { IconLock, IconMoreVertical, IconPlus, IconTrash } from "../components/icons/Icons";
 import MenuAcciones from "../components/shared/MenuAcciones";
@@ -23,6 +24,8 @@ import "./Administracion.css";
 import { CAMPO, ERROR_CAMPO } from "../components/shared/clasesModal";
 import { CABECERA_TARJETA, ETIQUETA_TARJETA, GRILLA_TARJETAS, PIE_TARJETA, TARJETA as TARJETA_BASE } from "../components/shared/clasesTarjeta";
 import EtiquetaEmpresa from "../components/shared/EtiquetaEmpresa";
+import { useEmpresas } from "../hooks/useEmpresas";
+import { empresasPermitidas, posicionEmpresa } from "../utils/empresas";
 
 // ---------- Tarjetas de usuario ----------
 // Ganchos que se quedan con su nombre: usuarios-grid (responsive.css: una
@@ -39,6 +42,7 @@ const AVATAR = "flex size-[38px] shrink-0 items-center justify-center rounded-[5
 const INFO = "min-w-0 flex-1 max-md:basis-[calc(100%-48px)]";
 const NOMBRE = "text-[14px] font-bold text-text";
 const CORREO = "mt-0.5 truncate text-[12px] text-muted max-md:whitespace-normal max-md:wrap-anywhere";
+const CARGO = "mt-0.5 text-[12px] text-text wrap-anywhere";
 const MARCA_SUPERADMIN = "whitespace-nowrap rounded-[999px] bg-accion-tint px-[9px] py-1 text-xs font-bold uppercase tracking-[0.02em] text-accion-dark max-md:ml-12";
 // En celular, empresas y ventanas quedan a 6px entre sí (como entre líneas de
 // ventanas), en vez de leerse como dos bloques.
@@ -65,12 +69,14 @@ const SUPERADMIN_DETALLE = "text-xs text-muted";
 const VENTANAS = "modulos-check flex flex-wrap gap-2 max-md:grid max-md:grid-cols-2";
 const CASILLA = "[&&]:flex cursor-pointer items-center gap-[7px] rounded border text-[13px]";
 const VENTANA = `${CASILLA} px-3 py-2`;
-const EMPRESAS_CHECK = "empresas-check flex gap-2.5";
+const EMPRESAS_CHECK = "empresas-check flex flex-wrap gap-2.5";
 const EMPRESA = `${CASILLA} px-3.5 py-2`;
 const NO_ELEGIDA = "border-border";
-// Elegida: cobre (ventanas y Corevex) o azul de Electro.
+// Elegida: cobre (ventanas y empresas 1.ª, 3.ª…) o azul (empresas 2.ª, 4.ª…,
+// como ElectroSAC), igual que el selector de empresa de los formularios.
 const ELEGIDA = "border-accion bg-accion-tint text-accion-dark";
 const ELEGIDA_ELECTRO = "border-electro bg-electro-tint text-electro-dark";
+const ELEGIDA_EMPRESA = [ELEGIDA, ELEGIDA_ELECTRO];
 const EMPRESAS_AYUDA = "mx-0 mt-0 mb-2 text-[12px] text-muted";
 const TEXTO_MODAL = "mb-1 text-[13.5px] leading-[1.5] text-text";
 
@@ -82,8 +88,45 @@ function nombreModulo(id) {
   return MODULOS_DISPONIBLES.find((m) => m.id === id)?.nombre || id;
 }
 
-function formUsuarioVacio() {
-  return { usuario: "", nombre: "", correo: "", esSuperAdmin: false, modulos: ["dashboard"], empresas: ["corevex", "electro"] };
+// Empresas marcadas al crear: las mismas que tiene quien lo crea.
+function formUsuarioVacio(empresas = []) {
+  return { usuario: "", nombre: "", correo: "", cargo: "", esSuperAdmin: false, modulos: ["dashboard"], empresas };
+}
+
+/**
+ * Casillas de «Empresas con acceso». Un SuperAdmin puede dar cualquier
+ * empresa; los demás, solo las suyas (lo valida también el backend). Si el
+ * usuario editado ya tiene una que no está en la lista, se muestra igual.
+ */
+function CasillasEmpresas({ lista, elegidas, puedeTodas, onCambiar }) {
+  const visibles = lista.filter((e) => puedeTodas || e.permitida || elegidas.includes(e.slug));
+  return (
+    <fieldset className={CAMPO}>
+      <legend>Empresas con acceso</legend>
+      <p className={EMPRESAS_AYUDA}>
+        {visibles.length === 2 ? "Puedes marcar las dos si trabaja para ambas empresas." : "Puedes marcar varias si trabaja para más de una empresa."}
+      </p>
+      <div className={EMPRESAS_CHECK}>
+        {visibles.map((e) => (
+          <label key={e.slug} className={`${EMPRESA} ${elegidas.includes(e.slug) ? ELEGIDA_EMPRESA[posicionEmpresa(e.slug, lista) % 2] : NO_ELEGIDA}`}>
+            <input type="checkbox" checked={elegidas.includes(e.slug)} onChange={() => onCambiar(e.slug)} />
+            {e.nombre}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function CampoCargo({ valor, onCambiar }) {
+  return (
+    <div className={CAMPO}>
+      <label>
+        Cargo (opcional)
+        <input maxLength={80} value={valor} onChange={(e) => onCambiar(e.target.value)} placeholder="Ej. Supervisor SSOMA" />
+      </label>
+    </div>
+  );
 }
 
 export default function Administracion() {
@@ -96,8 +139,23 @@ export default function Administracion() {
   // "Vigencias de inspección" solo la ve el SuperAdmin (el backend también
   // la protege: 403 para cualquier otro usuario).
   const esSuperAdmin = !!usuarioActual?.esSuperAdmin;
+  const empresas = useEmpresas();
   const [pestana, setPestana] = useState("usuarios");
   const verVigencias = esSuperAdmin && pestana === "vigencias";
+  const verEmpresas = esSuperAdmin && pestana === "empresas";
+  const verUsuarios = !verVigencias && !verEmpresas;
+  // Administración › Empresas: el botón «Nueva empresa» está en la barra
+  // superior; `aperturaEmpresa` vuelve a montar el formulario en cada apertura.
+  const modalEmpresa = useModal(); // dato = empresa a editar (null = nueva)
+  const [aperturaEmpresa, setAperturaEmpresa] = useState(0);
+  function abrirEmpresa(empresa) {
+    setAperturaEmpresa((n) => n + 1);
+    if (empresa) modalEmpresa.abrir(empresa);
+    else {
+      modalEmpresa.setDato(null);
+      modalEmpresa.abrir();
+    }
+  }
   const [busqueda, setBusqueda] = useState("");
   const busquedaDebounced = useDebounce(busqueda, 400);
 
@@ -124,7 +182,7 @@ export default function Administracion() {
   );
 
   function abrirNuevo() {
-    setFUsuario(formUsuarioVacio());
+    setFUsuario(formUsuarioVacio(empresasPermitidas(empresas).map((e) => e.slug)));
     setErrorUsuario("");
     modalNuevo.abrir();
   }
@@ -164,6 +222,7 @@ export default function Administracion() {
       usuario: u.usuario,
       nombre: u.nombre,
       correo: u.correo,
+      cargo: u.cargo || "",
       esSuperAdmin: u.esSuperAdmin,
       modulos: u.modulos,
       empresas: u.empresas,
@@ -317,7 +376,12 @@ export default function Administracion() {
     <AppShell
       title="Administración"
       topbarExtra={
-        verVigencias ? null : (
+        verVigencias ? null : verEmpresas ? (
+          <button className="btn-primary" onClick={() => abrirEmpresa(null)} type="button">
+            <IconPlus width={15} height={15} />
+            <span className="topbar-accion-texto">Nueva empresa</span>
+          </button>
+        ) : (
           <button className="btn-primary" onClick={abrirNuevo} type="button">
             <IconPlus width={15} height={15} />
             <span className="topbar-accion-texto">Nuevo usuario</span>
@@ -326,17 +390,28 @@ export default function Administracion() {
       }
     >
       {esSuperAdmin && (
-        <div className={PESTANAS} role="tablist" aria-label="Usuarios o vigencias de inspección">
+        <div className={PESTANAS} role="tablist" aria-label="Usuarios, empresas o vigencias de inspección">
           <button
             id="tab-usuarios"
             role="tab"
             type="button"
-            aria-selected={!verVigencias}
+            aria-selected={verUsuarios}
             aria-controls="panel-administracion"
-            className={`${PESTANA} ${!verVigencias ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
+            className={`${PESTANA} ${verUsuarios ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
             onClick={() => setPestana("usuarios")}
           >
             Usuarios
+          </button>
+          <button
+            id="tab-empresas"
+            role="tab"
+            type="button"
+            aria-selected={verEmpresas}
+            aria-controls="panel-administracion"
+            className={`${PESTANA} ${verEmpresas ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
+            onClick={() => setPestana("empresas")}
+          >
+            Empresas
           </button>
           <button
             id="tab-vigencias"
@@ -347,14 +422,18 @@ export default function Administracion() {
             className={`${PESTANA} ${verVigencias ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
             onClick={() => setPestana("vigencias")}
           >
-            Vigencias de inspección
+            {/* En celular, «Vigencias»: con las tres pestañas no cabía el
+                nombre completo (el lector de pantalla lo sigue leyendo entero). */}
+            Vigencias<span className="max-md:sr-only"> de inspección</span>
           </button>
         </div>
       )}
 
-      <div id="panel-administracion" role={esSuperAdmin ? "tabpanel" : undefined} aria-labelledby={esSuperAdmin ? (verVigencias ? "tab-vigencias" : "tab-usuarios") : undefined}>
+      <div id="panel-administracion" role={esSuperAdmin ? "tabpanel" : undefined} aria-labelledby={esSuperAdmin ? (verVigencias ? "tab-vigencias" : verEmpresas ? "tab-empresas" : "tab-usuarios") : undefined}>
         {verVigencias ? (
           <VigenciasInspeccion />
+        ) : verEmpresas ? (
+          <EmpresasPanel modal={modalEmpresa} apertura={aperturaEmpresa} onAbrir={abrirEmpresa} />
         ) : (
         <>
           <div className="filters">
@@ -384,6 +463,7 @@ export default function Administracion() {
                     <div className={INFO}>
                       <div className={NOMBRE}>{u.nombre}</div>
                       <div className={CORREO}>@{u.usuario} · {u.correo}</div>
+                      {u.cargo && <div className={CARGO}>{u.cargo}</div>}
                     </div>
                     {u.esSuperAdmin && <span className={MARCA_SUPERADMIN}>SuperAdmin</span>}
                   </div>
@@ -454,6 +534,7 @@ export default function Administracion() {
               <input required type="email" value={fUsuario.correo} onChange={(e) => setFUsuario({ ...fUsuario, correo: e.target.value })} placeholder="nombre@corevex.pe" />
             </label>
           </div>
+          <CampoCargo valor={fUsuario.cargo} onCambiar={(cargo) => setFUsuario({ ...fUsuario, cargo })} />
           <div className={CAMPO}>
             <label className={SUPERADMIN}>
               <input className={SUPERADMIN_CASILLA} type="checkbox" checked={fUsuario.esSuperAdmin} onChange={(e) => setFUsuario({ ...fUsuario, esSuperAdmin: e.target.checked })} />
@@ -476,20 +557,7 @@ export default function Administracion() {
               </div>
             </fieldset>
           )}
-          <fieldset className={CAMPO}>
-            <legend>Empresas con acceso</legend>
-            <p className={EMPRESAS_AYUDA}>Puedes marcar las dos si trabaja para ambas empresas.</p>
-            <div className={EMPRESAS_CHECK}>
-              <label className={`${EMPRESA} ${fUsuario.empresas.includes("corevex") ? ELEGIDA : NO_ELEGIDA}`}>
-                <input type="checkbox" checked={fUsuario.empresas.includes("corevex")} onChange={() => toggleEmpresa("corevex")} />
-                CorevexSAC
-              </label>
-              <label className={`${EMPRESA} ${fUsuario.empresas.includes("electro") ? ELEGIDA_ELECTRO : NO_ELEGIDA}`}>
-                <input type="checkbox" checked={fUsuario.empresas.includes("electro")} onChange={() => toggleEmpresa("electro")} />
-                ElectroSAC
-              </label>
-            </div>
-          </fieldset>
+          <CasillasEmpresas lista={empresas} elegidas={fUsuario.empresas} puedeTodas={esSuperAdmin} onCambiar={toggleEmpresa} />
           {errorUsuario && <p className={ERROR_CAMPO} role="alert">{errorUsuario}</p>}
           <ModalActions onCancel={modalNuevo.cerrar}>
             <BotonCarga type="submit" cargando={guardando} textoCargando="Creando usuario…">
@@ -520,6 +588,7 @@ export default function Administracion() {
               <input required type="email" value={fUsuarioEditar.correo} onChange={(e) => setFUsuarioEditar({ ...fUsuarioEditar, correo: e.target.value })} placeholder="nombre@corevex.pe" />
             </label>
           </div>
+          <CampoCargo valor={fUsuarioEditar.cargo} onCambiar={(cargo) => setFUsuarioEditar({ ...fUsuarioEditar, cargo })} />
           <div className={CAMPO}>
             <label className={SUPERADMIN}>
               <input className={SUPERADMIN_CASILLA} type="checkbox" checked={fUsuarioEditar.esSuperAdmin} onChange={(e) => setFUsuarioEditar({ ...fUsuarioEditar, esSuperAdmin: e.target.checked })} />
@@ -542,20 +611,7 @@ export default function Administracion() {
               </div>
             </fieldset>
           )}
-          <fieldset className={CAMPO}>
-            <legend>Empresas con acceso</legend>
-            <p className={EMPRESAS_AYUDA}>Puedes marcar las dos si trabaja para ambas empresas.</p>
-            <div className={EMPRESAS_CHECK}>
-              <label className={`${EMPRESA} ${fUsuarioEditar.empresas.includes("corevex") ? ELEGIDA : NO_ELEGIDA}`}>
-                <input type="checkbox" checked={fUsuarioEditar.empresas.includes("corevex")} onChange={() => toggleEmpresaEditar("corevex")} />
-                CorevexSAC
-              </label>
-              <label className={`${EMPRESA} ${fUsuarioEditar.empresas.includes("electro") ? ELEGIDA_ELECTRO : NO_ELEGIDA}`}>
-                <input type="checkbox" checked={fUsuarioEditar.empresas.includes("electro")} onChange={() => toggleEmpresaEditar("electro")} />
-                ElectroSAC
-              </label>
-            </div>
-          </fieldset>
+          <CasillasEmpresas lista={empresas} elegidas={fUsuarioEditar.empresas} puedeTodas={esSuperAdmin} onCambiar={toggleEmpresaEditar} />
           {errorUsuario && <p className={ERROR_CAMPO} role="alert">{errorUsuario}</p>}
           <ModalActions onCancel={modalEditar.cerrar}>
             <BotonCarga type="submit" cargando={guardando} textoCargando="Guardando…">

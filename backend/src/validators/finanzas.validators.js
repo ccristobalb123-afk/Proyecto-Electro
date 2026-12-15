@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { empresaSchema } from "./empresas.validators.js";
 import { rucValido } from "../lib/ruc.js";
 
-const empresaSchema = z.enum(["corevex", "electro"]);
 const fechaSchema = z.string().refine((v) => !isNaN(Date.parse(v)), "Fecha inválida.");
 const montoSchema = z.coerce.number().positive("El monto debe ser mayor a 0.");
 

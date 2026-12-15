@@ -22,6 +22,8 @@ import AsignacionesPanel from "../components/operaciones/AsignacionesPanel";
 import "../components/operaciones/EquiposCards.css";
 import { PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL, PESTANAS } from "../components/shared/clasesPestanas";
 import BarraFiltros from "../components/shared/BarraFiltros";
+import { opcionesEmpresa } from "../utils/empresas";
+import { useEmpresas } from "../hooks/useEmpresas";
 import MenuAcciones from "../components/shared/MenuAcciones";
 import { useClaveDeEnlace } from "../hooks/useFiltrosEnUrl";
 
@@ -36,6 +38,7 @@ export default function OperacionesConEnlace() {
 
 function Operaciones() {
   const o = useOperacionesManager();
+  const empresas = useEmpresas();
   const [tiposAbierto, setTiposAbierto] = useState(false);
   const panelLabel = { equipos: "tab-equipos", vehiculos: "tab-vehiculos", asignaciones: "tab-asignaciones" }[o.tab];
 
@@ -116,7 +119,7 @@ function Operaciones() {
         filtros={[
           o.tab !== "asignaciones" && {
             id: "empresa", etiqueta: "Empresa", todos: "Todas las empresas", valor: o.filtroEmpresa, onCambio: o.setFiltroEmpresa,
-            opciones: [{ valor: "corevex", texto: "CorevexSAC" }, { valor: "electro", texto: "ElectroSAC" }],
+            opciones: opcionesEmpresa(empresas),
           },
           o.tab === "asignaciones" && {
             id: "destino", etiqueta: "Personas o camiones", todos: "Personas y camiones", valor: o.filtroDestinatario, onCambio: o.setFiltroDestinatario,

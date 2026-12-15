@@ -1,21 +1,59 @@
-// Empresas: nombre visible y color de su etiqueta, en un solo sitio.
+// Empresas: nombre visible, color de su etiqueta y listas para selectores.
 //
-// El frontend identifica a cada empresa por su slug ("corevex", "electro"),
-// el campo único que ya manda el backend (tabla empresas). El color de la
-// etiqueta sale de una paleta (--empresa-N-* en tokens.css):
-// - las empresas de EMPRESAS, en su orden (el de alta), toman los primeros
-//   tonos: CorevexSAC azul claro, ElectroSAC violeta suave;
-// - una empresa nueva que todavía no esté acá recibe sola un tono de los
-//   que quedan libres, siempre el mismo para su slug, y su nombre visible
-//   es el slug con mayúscula inicial hasta que se agregue a la lista.
+// La lista sale de la base (GET /api/empresas): la carga AuthContext al
+// abrir la sesión, antes de mostrar ninguna pantalla, y Administración ›
+// Empresas la recarga al dar de alta o editar una. Viene en orden de alta
+// (id) y marca con `permitida` las empresas a las que el usuario tiene
+// acceso. Nada del frontend escribe "corevex" o "electro" a mano.
+//
+// Colores de las etiquetas: una paleta (--empresa-N-* en tokens.css) que
+// se reparte en el orden de alta de la lista COMPLETA, así cada empresa
+// conserva su color sea quien sea el usuario: CorevexSAC (1.ª) azul claro,
+// ElectroSAC (2.ª) violeta suave, la 3.ª cian, etc.
+//
+// Las funciones son síncronas (las usan muchos componentes al pintar);
+// los componentes que deben repintarse cuando cambia la lista usan el
+// hook useEmpresas (hooks/useEmpresas.js).
 
-export const EMPRESAS = [
-  { slug: "corevex", nombre: "CorevexSAC", corto: "Corevex" },
-  { slug: "electro", nombre: "ElectroSAC", corto: "Electro" },
-];
+let empresas = [];
+const oyentes = new Set();
 
-// Nombre visible a partir del slug (se mantiene para quien ya lo usa).
-export const NOMBRE_EMPRESA = Object.fromEntries(EMPRESAS.map((e) => [e.slug, e.nombre]));
+/** Reemplaza la lista (respuesta de GET /api/empresas) y avisa a los suscriptores. */
+export function establecerEmpresas(lista) {
+  empresas = Array.isArray(lista) ? lista : [];
+  for (const oyente of oyentes) oyente();
+}
+
+/** Para useSyncExternalStore: devuelve la función que anula la suscripción. */
+export function suscribirEmpresas(oyente) {
+  oyentes.add(oyente);
+  return () => oyentes.delete(oyente);
+}
+
+/** Todas las empresas, en orden de alta (misma referencia mientras no cambie). */
+export function obtenerEmpresas() {
+  return empresas;
+}
+
+/** Solo las empresas a las que tiene acceso el usuario de la sesión. */
+export function empresasPermitidas(lista = empresas) {
+  return lista.filter((e) => e.permitida);
+}
+
+/** Opciones de los filtros de empresa (BarraFiltros): las del usuario. */
+export function opcionesEmpresa(lista = empresas) {
+  return empresasPermitidas(lista).map((e) => ({ valor: e.slug, texto: e.nombre }));
+}
+
+/** Slugs válidos para ?empresa= en la URL (los que el usuario puede filtrar). */
+export function slugsPermitidos(lista = empresas) {
+  return empresasPermitidas(lista).map((e) => e.slug);
+}
+
+/** Empresa elegida por defecto en un formulario nuevo: la primera del usuario. */
+export function empresaPorDefecto(lista = empresas) {
+  return empresasPermitidas(lista)[0]?.slug ?? "";
+}
 
 // Clases de Tailwind completas (Tailwind solo genera las que ve escritas).
 // El borde va como sombra interior: no cambia el tamaño de la etiqueta.
@@ -33,27 +71,49 @@ function hash(texto) {
   return h;
 }
 
-/** Clases de color (fondo, texto y borde) de la etiqueta de una empresa. */
-export function colorEmpresa(slug) {
-  const i = EMPRESAS.findIndex((e) => e.slug === slug);
-  if (i >= 0) return PALETA[i % PALETA.length];
-  const libres = PALETA.length - EMPRESAS.length;
-  return PALETA[EMPRESAS.length + (hash(String(slug || "")) % libres)];
+/** Posición de la empresa en el orden de alta (-1 si no está en la lista). */
+export function posicionEmpresa(slug, lista = empresas) {
+  return lista.findIndex((e) => e.slug === slug);
 }
 
 /**
- * Slug a partir del nombre: el usuario que inició sesión trae sus empresas
- * por nombre ("CorevexSAC"). Si el nombre no está en EMPRESAS, devuelve el
- * mismo nombre (su etiqueta recibe igual un color fijo de la paleta).
+ * Clases de color (fondo, texto y borde) de la etiqueta de una empresa.
+ * Un slug que todavía no está en la lista (no debería pasar) recibe igual
+ * un tono fijo de la paleta, siempre el mismo para ese slug.
  */
-export function slugEmpresa(nombre) {
-  return EMPRESAS.find((e) => e.nombre === nombre)?.slug ?? nombre;
+export function colorEmpresa(slug, lista = empresas) {
+  const i = posicionEmpresa(slug, lista);
+  if (i >= 0) return PALETA[i % PALETA.length];
+  return PALETA[hash(String(slug || "")) % PALETA.length];
 }
 
-/** "CorevexSAC" (o "Corevex" con corto). */
-export function nombreEmpresa(slug, { corto = false } = {}) {
-  const e = EMPRESAS.find((x) => x.slug === slug);
-  if (e) return corto ? e.corto : e.nombre;
+/**
+ * Slug a partir del nombre ("CorevexSAC" → "corevex"). Si el nombre no está
+ * en la lista, devuelve el mismo texto.
+ */
+export function slugEmpresa(nombre, lista = empresas) {
+  return lista.find((e) => e.nombre === nombre)?.slug ?? nombre;
+}
+
+/**
+ * Nombre corto: sin la forma societaria final ("CorevexSAC" → "Corevex",
+ * "Procesos Productivos S.A.C." → "Procesos Productivos").
+ */
+// En mayúsculas, como se escriben. SAC puede ir pegado al nombre
+// ("CorevexSAC"); las demás formas, solo después de un espacio o coma
+// (así "NASA" o "Casa" no pierden letras).
+const FORMA_SOCIETARIA = /(?:[\s,]+|(?<=[a-z]))S\.?A\.?C\.?$|[\s,]+(?:S\.?A\.?A|S\.?R\.?L|E\.?I\.?R\.?L|S\.?A)\.?$/;
+
+export function nombreCorto(nombre) {
+  const texto = String(nombre || "");
+  const corto = texto.replace(FORMA_SOCIETARIA, "").trim();
+  return corto || texto;
+}
+
+/** "CorevexSAC" (o "Corevex" con corto). Si no está en la lista: el slug con mayúscula inicial. */
+export function nombreEmpresa(slug, { corto = false, lista = empresas } = {}) {
+  const e = lista.find((x) => x.slug === slug);
+  if (e) return corto ? nombreCorto(e.nombre) : e.nombre;
   const texto = String(slug || "");
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }

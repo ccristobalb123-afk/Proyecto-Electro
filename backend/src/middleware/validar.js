@@ -56,10 +56,18 @@ export function excedeTopes(raiz) {
 // Si el body no cumple el schema, corta acá con un 400 uniforme y el
 // controller ni se llega a ejecutar — evita repetir validaciones a mano
 // en cada controller.
+//
+// safeParseAsync: algunos campos se comprueban contra la base (el slug de
+// la empresa debe existir, ver validators/empresas.validators.js).
 export function validar(schema) {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     if (excedeTopes(req.body)) return next(validacionFallida(MENSAJE_EXCESO));
-    const resultado = schema.safeParse(req.body);
+    let resultado;
+    try {
+      resultado = await schema.safeParseAsync(req.body);
+    } catch (err) {
+      return next(err); // la base no respondió: 500, no un 400 engañoso
+    }
     if (!resultado.success) {
       const primerError = resultado.error.issues[0]?.message || "Datos inválidos.";
       return next(validacionFallida(primerError));
@@ -72,9 +80,14 @@ export function validar(schema) {
 // Igual que validar(), pero para query params (?rol=&q=) en vez del
 // body — útil en los GET de listado con filtros.
 export function validarQuery(schema) {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     if (excedeTopes(req.query)) return next(validacionFallida(MENSAJE_EXCESO));
-    const resultado = schema.safeParse(req.query);
+    let resultado;
+    try {
+      resultado = await schema.safeParseAsync(req.query);
+    } catch (err) {
+      return next(err);
+    }
     if (!resultado.success) {
       const primerError = resultado.error.issues[0]?.message || "Parámetros inválidos.";
       return next(validacionFallida(primerError));

@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { MODULOS_DISPONIBLES } from "../lib/roles.js";
+import { empresaSchema } from "./empresas.validators.js";
 
 const empresasSchema = z
-  .array(z.enum(["corevex", "electro"]))
+  .array(empresaSchema)
   .min(1, "Selecciona al menos una empresa.");
 
 const usuarioSchema = z
@@ -18,6 +19,14 @@ const datosBaseSchema = {
   usuario: usuarioSchema,
   nombre: z.string().trim().min(2, "Ingresa el nombre completo."),
   correo: z.string().trim().toLowerCase().email("Ingresa un correo válido."),
+  // Opcional; vacío → null. Se imprime como responsable en los formatos.
+  cargo: z
+    .string()
+    .max(160)
+    .nullable()
+    .optional()
+    .transform((v) => (v == null ? v : v.trim().replace(/\s+/g, " ") || null))
+    .refine((v) => v == null || v.length <= 80, "El cargo admite hasta 80 caracteres."),
   esSuperAdmin: z.boolean().optional().default(false),
   modulos: z.array(z.enum(MODULOS_DISPONIBLES)).optional().default([]),
   empresas: empresasSchema,

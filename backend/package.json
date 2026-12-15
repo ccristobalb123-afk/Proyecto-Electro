@@ -10,7 +10,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "seed": "node prisma/seed/seed.js",
-    "test": "node --test src/lib/vigenciaInspeccion.test.js"
+    "test": "node --test src/lib/vigenciaInspeccion.test.js src/lib/empresas.test.js"
   },
   "dependencies": {
     "@prisma/client": "^5.20.0",

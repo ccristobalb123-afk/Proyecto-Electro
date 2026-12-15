@@ -10,6 +10,7 @@ import { useAsyncList } from "./useAsyncList";
 import { useAccion } from "./useAccion";
 import { useConfirm } from "../context/ConfirmContext";
 import { useToast } from "../context/ToastContext";
+import { empresaPorDefecto, slugsPermitidos } from "../utils/empresas";
 
 const SIN_LISTA_TRABAJADORES = "No se pudo cargar la lista de trabajadores. Recarga la página para volver a intentarlo.";
 
@@ -25,7 +26,7 @@ function formContratoVacio() {
   return {
     dni: "",
     trabajador: "",
-    empresa: "corevex",
+    empresa: empresaPorDefecto(),
     tipo: "Plazo fijo",
     fechaInicio: "",
     fechaFin: "",
@@ -77,7 +78,7 @@ export function useRrhhManager() {
   // Empresa, estado y búsqueda también vienen de la URL al entrar
   // (?estado=porvencer desde el Dashboard, o lo elegido antes de recargar
   // o volver atrás) y se escriben en ella al cambiar (useFiltrosEnUrl).
-  const [filtroEmpresa, setFiltroEmpresa] = useState(() => valorPermitido(searchParams.get("empresa"), ["corevex", "electro"]));
+  const [filtroEmpresa, setFiltroEmpresa] = useState(() => valorPermitido(searchParams.get("empresa"), slugsPermitidos()));
   const [filtroEstado, setFiltroEstado] = useState(() => valorPermitido(searchParams.get("estado"), Object.keys(ESTADO_LABEL_RRHH)));
   const [busqueda, setBusqueda] = useState(searchParams.get("q") || "");
   const busquedaDebounced = useDebounce(busqueda, 400);

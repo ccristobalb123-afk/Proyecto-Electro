@@ -16,6 +16,8 @@ const DETALLE = "mt-1 grid grid-cols-[repeat(2,1fr)] gap-x-[18px] gap-y-3.5";
 const DETALLE_DATO = "flex flex-col gap-[3px]";
 const DETALLE_VALOR = "m-0 text-[13.5px] font-semibold text-text";
 import BarraFiltros from "../components/shared/BarraFiltros";
+import { nombreEmpresa, opcionesEmpresa } from "../utils/empresas";
+import { useEmpresas } from "../hooks/useEmpresas";
 import { useClaveDeEnlace } from "../hooks/useFiltrosEnUrl";
 
 // Si llega un enlace con otros parámetros estando ya en esta página (un
@@ -29,6 +31,7 @@ export default function RrhhConEnlace() {
 
 function Rrhh() {
   const r = useRrhhManager();
+  const empresas = useEmpresas();
 
   return (
     <AppShell
@@ -74,7 +77,7 @@ function Rrhh() {
         filtros={[
           {
             id: "empresa", etiqueta: "Empresa", todos: "Todas las empresas", valor: r.filtroEmpresa, onCambio: r.setFiltroEmpresa,
-            opciones: [{ valor: "corevex", texto: "CorevexSAC" }, { valor: "electro", texto: "ElectroSAC" }],
+            opciones: opcionesEmpresa(empresas),
           },
           {
             id: "estado", etiqueta: "Estado", todos: "Todos los estados", valor: r.filtroEstado, onCambio: r.setFiltroEstado,
@@ -162,7 +165,7 @@ function Rrhh() {
           <div className={DETALLE}>
             <div className={DETALLE_DATO}>
               <span className={ETIQUETA_TARJETA}>Empresa</span>
-              <p className={DETALLE_VALOR}>{r.modalDetalle.dato.empresa === "corevex" ? "CorevexSAC" : "ElectroSAC"}</p>
+              <p className={DETALLE_VALOR}>{nombreEmpresa(r.modalDetalle.dato.empresa, { lista: empresas })}</p>
             </div>
             <div className={DETALLE_DATO}>
               <span className={ETIQUETA_TARJETA}>Tipo</span>

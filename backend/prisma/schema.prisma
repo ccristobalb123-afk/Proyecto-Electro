@@ -15,20 +15,32 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// CorevexSAC / ElectroSAC — un usuario puede tener acceso a una o ambas.
+// Empresas del grupo (CorevexSAC, ElectroSAC…). Un usuario puede tener
+// acceso a una o varias (UsuarioEmpresa). Se dan de alta y se editan en
+// Administración › Empresas (solo SuperAdmin); el resto del sistema lee la
+// lista de esta tabla (lib/empresas.js, GET /api/empresas).
+// El nombre es único también sin distinguir mayúsculas (índice sobre
+// lower(nombre) en la migración 20261215120000_empresas_editables).
 model Empresa {
-  id               Int               @id @default(autoincrement())
-  nombre           String            @unique // "CorevexSAC" | "ElectroSAC"
-  slug             String            @unique // "corevex" | "electro" — el valor que ya usa el frontend
-  usuarios         UsuarioEmpresa[]
-  contratos        Contrato[]
-  cursos           Curso[]
-  equipos          Equipo[]
-  vehiculosDuena   Vehiculo[]        @relation("EmpresaDuena")
-  vehiculosUso     Vehiculo[]        @relation("EmpresaUso")
-  facturas         Factura[]
-  facturasPorPagar FacturaPorPagar[]
-  gastos           Gasto[]
+  id                 Int               @id @default(autoincrement())
+  nombre             String            @unique // "CorevexSAC" | "ElectroSAC"
+  slug               String            @unique // "corevex" | "electro" — el valor que ya usa el frontend (filtros, ?empresa=)
+  // Datos fiscales (opcionales): cabecera de los formatos que se imprimen.
+  razonSocial        String?           @map("razon_social")
+  ruc                String?           @unique // validado con lib/ruc.js
+  domicilio          String?
+  actividadEconomica String?           @map("actividad_economica")
+  creadoEn           DateTime          @default(now()) @map("creado_en")
+  actualizadoEn      DateTime          @default(now()) @updatedAt @map("actualizado_en")
+  usuarios           UsuarioEmpresa[]
+  contratos          Contrato[]
+  cursos             Curso[]
+  equipos            Equipo[]
+  vehiculosDuena     Vehiculo[]        @relation("EmpresaDuena")
+  vehiculosUso       Vehiculo[]        @relation("EmpresaUso")
+  facturas           Factura[]
+  facturasPorPagar   FacturaPorPagar[]
+  gastos             Gasto[]
 
   @@map("empresas")
 }
@@ -46,6 +58,8 @@ model Usuario {
   correo       String          @unique // solo se usa para recuperar contraseña, no para loguearse
   passwordHash String          @map("password_hash")
   nombre       String
+  // Cargo (opcional): se imprime como responsable en los formatos.
+  cargo        String?
   // Ya no hay un "rol" con nombre — cada usuario tiene directamente su
   // propio interruptor de control total, y su propia lista de ventanas
   // (ver UsuarioModulo). esSuperAdmin siempre implica acceso a TODO sin

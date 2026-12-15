@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { empresaSchema } from "./empresas.validators.js";
 
 const ESTADOS = ["vigente", "porvencer", "vencido", "renovado", "terminado"];
 const fechaSchema = z.string().refine((v) => !isNaN(Date.parse(v)), "Fecha inválida.");
@@ -8,7 +9,7 @@ const dniSchema = z
   .regex(/^\d{8}$/, "El DNI debe tener 8 dígitos.");
 
 export const listarConFiltrosQuerySchema = z.object({
-  empresa: z.enum(["corevex", "electro"]).optional(),
+  empresa: empresaSchema.optional(),
   estado: z.enum(ESTADOS).optional(),
   q: z.string().trim().optional(),
 });
@@ -17,7 +18,7 @@ export const crearContratoSchema = z
   .object({
     dni: dniSchema,
     trabajador: z.string().trim().min(2, "Ingresa el nombre del trabajador."),
-    empresa: z.enum(["corevex", "electro"]),
+    empresa: empresaSchema,
     tipo: z.enum(["Plazo fijo", "Indefinido"]),
     fechaInicio: fechaSchema,
     fechaFin: fechaSchema,
@@ -43,7 +44,7 @@ export const crearCursoSchema = z
     dni: dniSchema.optional(),
     // Opcional: si el trabajador tiene contrato en una sola empresa, el
     // backend la asigna. Solo hace falta cuando tiene contrato en varias.
-    empresa: z.enum(["corevex", "electro"]).optional(),
+    empresa: empresaSchema.optional(),
     // "Fotocheck" ya no se registra (los anteriores se conservan).
     tipo: z.enum(["Curso", "EMO"], { errorMap: () => ({ message: "Elige Curso o EMO." }) }),
     fechaInicio: fechaSchema,

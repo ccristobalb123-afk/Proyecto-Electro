@@ -93,7 +93,7 @@ export async function listarUsuarios({ q }, solicitante) {
 
 // Solo un SuperAdmin puede marcar a alguien como SuperAdmin (ni a otro,
 // ni a sí mismo), y nadie asigna empresas que no tiene.
-export async function crearUsuario({ usuario, nombre, correo, esSuperAdmin, modulos, empresas }, solicitante) {
+export async function crearUsuario({ usuario, nombre, correo, cargo, esSuperAdmin, modulos, empresas }, solicitante) {
   if (esSuperAdmin && !solicitante.esSuperAdmin) {
     throw new ApiError(403, "SIN_PERMISO", "Solo un SuperAdmin puede crear a otro SuperAdmin.");
   }
@@ -115,6 +115,7 @@ export async function crearUsuario({ usuario, nombre, correo, esSuperAdmin, modu
       usuario,
       nombre,
       correo,
+      cargo: cargo ?? null,
       esSuperAdmin: !!esSuperAdmin,
       passwordHash,
       empresas: { create: empresaIds.map((empresaId) => ({ empresaId })) },
@@ -140,7 +141,7 @@ export async function crearUsuario({ usuario, nombre, correo, esSuperAdmin, modu
   return { ...serializarUsuarioAdmin(nuevo), correoEnviado, passwordTemporal };
 }
 
-export async function actualizarUsuario(usuarioId, { usuario, nombre, correo, esSuperAdmin, modulos, empresas }, solicitante) {
+export async function actualizarUsuario(usuarioId, { usuario, nombre, correo, cargo, esSuperAdmin, modulos, empresas }, solicitante) {
   const existente = await buscarPorId(usuarioId);
   if (!existente) throw new ApiError(404, "NO_ENCONTRADO", "El usuario no existe.");
 
@@ -178,6 +179,8 @@ export async function actualizarUsuario(usuarioId, { usuario, nombre, correo, es
         usuario,
         nombre,
         correo,
+        // undefined (no vino en el pedido) = se deja como estaba.
+        cargo,
         esSuperAdmin: !!esSuperAdmin,
         empresas: { create: empresaIds.map((empresaId) => ({ empresaId })) },
         modulos: { create: modulosFinales.map((modulo) => ({ modulo })) },

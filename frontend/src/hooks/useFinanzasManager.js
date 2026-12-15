@@ -7,7 +7,7 @@ import { subirArchivo } from "../services/uploadsService";
 import { totalPagado, montoNetoAPagar, estadoPago } from "../services/facturasService";
 import { useDebounce } from "./useDebounce";
 import { useFiltrosEnUrl, valorPermitido } from "./useFiltrosEnUrl";
-import { EMPRESAS } from "../utils/empresas";
+import { empresaPorDefecto, slugsPermitidos } from "../utils/empresas";
 import { useAsyncList } from "./useAsyncList";
 import { useAccion } from "./useAccion";
 import { useConfirm } from "../context/ConfirmContext";
@@ -15,21 +15,27 @@ import { useToast } from "../context/ToastContext";
 import { soles, rucValido } from "../components/finanzas/finanzasUtils";
 import DetalleEliminarGasto from "../components/finanzas/DetalleEliminarGasto";
 
-const FORM_FACTURA_VACIO = {
-  empresa: "corevex", cliente: "", serie: "", numero: "", montoBase: "", igvIncluido: true,
-  fechaEmision: "", fechaVencimiento: "",
-  catalogoDetraccionId: null, detraccionMedioPago: "", detraccionCuentaBn: "",
-  diasAviso: 7,
-};
+// Funciones (no constantes): la empresa por defecto sale de la lista de
+// empresas, que se carga al abrir la sesión, después de importar este archivo.
+function formFacturaVacio() {
+  return {
+    empresa: empresaPorDefecto(), cliente: "", serie: "", numero: "", montoBase: "", igvIncluido: true,
+    fechaEmision: "", fechaVencimiento: "",
+    catalogoDetraccionId: null, detraccionMedioPago: "", detraccionCuentaBn: "",
+    diasAviso: 7,
+  };
+}
 
-const FORM_FACTURA_PAGAR_VACIO = {
-  empresa: "corevex", proveedor: "", motivo: "", montoBase: "", igvIncluido: true, fechaEmision: "", fechaVencimiento: "",
-  catalogoDetraccionId: null, detraccionMedioPago: "", detraccionCuentaBn: "",
-};
+function formFacturaPagarVacio() {
+  return {
+    empresa: empresaPorDefecto(), proveedor: "", motivo: "", montoBase: "", igvIncluido: true, fechaEmision: "", fechaVencimiento: "",
+    catalogoDetraccionId: null, detraccionMedioPago: "", detraccionCuentaBn: "",
+  };
+}
 
 function formGastoVacio(categoriasGasto) {
   return {
-    empresa: "corevex", categoria: categoriasGasto[0] || "", monto: "", fecha: "", proveedor: "", trabajador: "", descripcion: "",
+    empresa: empresaPorDefecto(), categoria: categoriasGasto[0] || "", monto: "", fecha: "", proveedor: "", trabajador: "", descripcion: "",
     tipoComprobante: "", rucProveedor: "",
     // Solo para mostrar en el formulario: el archivo elegido o el que ya tiene.
     archivoNombre: "",
@@ -80,7 +86,7 @@ export function useFinanzasManager() {
   // valores que no existen (o que no son de esa pestaña) se ignoran.
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState(() => valorPermitido(searchParams.get("tab"), PESTANAS_FINANZAS) || "facturas"); // "facturas" | "facturasPagar" | "gastos"
-  const [filtroEmpresa, setFiltroEmpresa] = useState(() => valorPermitido(searchParams.get("empresa"), EMPRESAS.map((e) => e.slug)));
+  const [filtroEmpresa, setFiltroEmpresa] = useState(() => valorPermitido(searchParams.get("empresa"), slugsPermitidos()));
   const [filtroEstado, setFiltroEstado] = useState(() => valorPermitido(searchParams.get("estado"), estadosDeLaPestana(tab)));
   const [filtroTipo, setFiltroTipo] = useState(() => (tab === "gastos" ? valorPermitido(searchParams.get("tipo"), TIPOS_GASTO) : "")); // Gastos: "" | "boleta" | "factura" | "sin"
   const [busqueda, setBusqueda] = useState(searchParams.get("q") || "");
@@ -179,8 +185,8 @@ export function useFinanzasManager() {
   const [montoPago, setMontoPago] = useState("");
   const [errorPago, setErrorPago] = useState("");
 
-  const [fFactura, setFFactura] = useState(FORM_FACTURA_VACIO);
-  const [fFacturaPagar, setFFacturaPagar] = useState(FORM_FACTURA_PAGAR_VACIO);
+  const [fFactura, setFFactura] = useState(formFacturaVacio);
+  const [fFacturaPagar, setFFacturaPagar] = useState(formFacturaPagarVacio);
   const [fGasto, setFGasto] = useState(formGastoVacio([]));
   // Documento del gasto elegido en el formulario (se sube al guardar).
   const [archivoGasto, setArchivoGasto] = useState(null);
@@ -207,8 +213,8 @@ export function useFinanzasManager() {
   }
 
   function abrirNuevo() {
-    setFFactura(FORM_FACTURA_VACIO);
-    setFFacturaPagar(FORM_FACTURA_PAGAR_VACIO);
+    setFFactura(formFacturaVacio());
+    setFFacturaPagar(formFacturaPagarVacio());
     setFGasto(formGastoVacio(categoriasGasto));
     setArchivoGasto(null);
     setFaltantesGasto([]);

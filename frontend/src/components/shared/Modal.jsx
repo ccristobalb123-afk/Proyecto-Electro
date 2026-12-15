@@ -5,6 +5,8 @@ import { useBloquearScroll } from "../../hooks/useBloquearScroll";
 import "./Modal.css";
 import { ACCIONES, BOTON_SECUNDARIO, MENSAJE_VACIO, CAMPO, FILA, AVISO, AVISO_RELLENO, AVISO_ETIQUETA, AVISO_FILA, AVISO_INPUT, AVISO_TEXTO, OPCIONES, OPCION, OPCION_NORMAL, OPCION_ELEGIDA, OPCION_RADIO } from "./clasesModal";
 import { urlMiniatura } from "../../utils/fotosEquipo";
+import { empresasPermitidas, posicionEmpresa } from "../../utils/empresas";
+import { useEmpresas } from "../../hooks/useEmpresas";
 
 // Clases que quedan como gancho de otras reglas (no dan estilo por sí solas):
 // - modal-overlay y open: ToastContainer.css (body:has(.modal-overlay.open)).
@@ -256,48 +258,41 @@ export function ModalActions({ onCancel, cancelLabel = "Cancelar", children }) {
   );
 }
 
-// Selector visual "CorevexSAC / ElectroSAC" reutilizado en todos los
-// formularios que registran algo con empresa.
+// Selector visual de empresa ("CorevexSAC / ElectroSAC…") reutilizado en
+// todos los formularios que registran algo con empresa.
 // `opciones`: limita a ciertas empresas (ej. solo donde el trabajador
-// tiene contrato). Por defecto, las dos.
+// tiene contrato). Por defecto, las empresas del usuario (utils/empresas.js).
 // "co-choice" queda como gancho: responsive.css (44px táctiles) y los campos
 // atenuados mientras se guarda (CUERPO). [&&]:flex le gana al display: block
-// que CAMPO le da a toda etiqueta del campo.
-const EMPRESAS = "co-choice flex gap-2.5";
-const EMPRESA = "[&&]:flex flex-1 cursor-pointer items-center gap-2 rounded border-[1.5px] border-solid px-3 py-2.5 text-[13px] font-medium";
+// que CAMPO le da a toda etiqueta del campo. Con más de dos empresas, las
+// opciones pasan a la línea siguiente en vez de apretarse.
+const EMPRESAS = "co-choice flex flex-wrap gap-2.5";
+const EMPRESA = "[&&]:flex min-w-[120px] flex-1 cursor-pointer items-center gap-2 rounded border-[1.5px] border-solid px-3 py-2.5 text-[13px] font-medium";
 const EMPRESA_NORMAL = "border-border text-muted";
-const EMPRESA_ELEGIDA = {
-  corevex: "border-accion [background:var(--accion-tint)] text-accion-dark",
-  electro: "border-electro [background:var(--electro-tint)] text-electro-dark",
-};
+// Tono de la opción elegida, alternando en el orden de alta: la 1.ª (CorevexSAC)
+// cobre, la 2.ª (ElectroSAC) azul, la 3.ª cobre…
+const EMPRESA_ELEGIDA = [
+  "border-accion [background:var(--accion-tint)] text-accion-dark",
+  "border-electro [background:var(--electro-tint)] text-electro-dark",
+];
 
-export function CompanyChoice({ value, onChange, name, opciones = ["corevex", "electro"] }) {
+export function CompanyChoice({ value, onChange, name, opciones }) {
+  const lista = useEmpresas();
+  const visibles = opciones ? lista.filter((e) => opciones.includes(e.slug)) : empresasPermitidas(lista);
   return (
     <div className={EMPRESAS}>
-      {opciones.includes("corevex") && (
-      <label className={`${EMPRESA} ${value === "corevex" ? EMPRESA_ELEGIDA.corevex : EMPRESA_NORMAL}`}>
-        <input
-          className="h-auto w-auto"
-          type="radio"
-          name={name}
-          checked={value === "corevex"}
-          onChange={() => onChange("corevex")}
-        />
-        CorevexSAC
-      </label>
-      )}
-      {opciones.includes("electro") && (
-      <label className={`${EMPRESA} ${value === "electro" ? EMPRESA_ELEGIDA.electro : EMPRESA_NORMAL}`}>
-        <input
-          className="h-auto w-auto"
-          type="radio"
-          name={name}
-          checked={value === "electro"}
-          onChange={() => onChange("electro")}
-        />
-        ElectroSAC
-      </label>
-      )}
+      {visibles.map((e) => (
+        <label key={e.slug} className={`${EMPRESA} ${value === e.slug ? EMPRESA_ELEGIDA[posicionEmpresa(e.slug, lista) % 2] : EMPRESA_NORMAL}`}>
+          <input
+            className="h-auto w-auto"
+            type="radio"
+            name={name}
+            checked={value === e.slug}
+            onChange={() => onChange(e.slug)}
+          />
+          {e.nombre}
+        </label>
+      ))}
     </div>
   );
 }

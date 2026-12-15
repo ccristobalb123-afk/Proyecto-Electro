@@ -5,6 +5,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.routes.js";
 import usuariosRoutes from "./routes/usuarios.routes.js";
+import empresasRoutes from "./routes/empresas.routes.js";
 import contratosRoutes from "./routes/contratos.routes.js";
 import cursosRoutes from "./routes/cursos.routes.js";
 import personalRoutes from "./routes/personal.routes.js";
@@ -62,6 +63,7 @@ app.get("/api/health", (req, res) => res.json({ ok: true }));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/usuarios", usuariosRoutes);
+app.use("/api/empresas", empresasRoutes);
 app.use("/api/contratos", contratosRoutes);
 app.use("/api/cursos-certificaciones", cursosRoutes);
 app.use("/api/personal", personalRoutes);

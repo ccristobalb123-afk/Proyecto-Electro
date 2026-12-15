@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { empresaSchema } from "./empresas.validators.js";
 import { CLAVES_DOCUMENTO } from "../lib/documentosVehiculo.js";
 
-const empresaSchema = z.enum(["corevex", "electro"]);
 
 // ---- Tipos de equipo ----
 // Formato y largo; las reglas (nombre único, Código o Serial, cambios
