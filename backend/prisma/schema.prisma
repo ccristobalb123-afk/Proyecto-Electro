@@ -41,6 +41,8 @@ model Empresa {
   facturas           Factura[]
   facturasPorPagar   FacturaPorPagar[]
   gastos             Gasto[]
+  personalVinculado  PersonalEmpresa[]
+  entregasEpp        EntregaEpp[]
 
   @@map("empresas")
 }
@@ -87,6 +89,10 @@ model Usuario {
   sesiones           Sesion[]
   historialEquipo    HistorialEquipo[]
   historialVehiculo  HistorialVehiculo[]
+  // Auditoría de Entrega de EPP (quién registró, editó o eliminó).
+  eppCreadas         EntregaEpp[]       @relation("EppCreadaPor")
+  eppEditadas        EntregaEpp[]       @relation("EppEditadaPor")
+  eppEliminadas      EntregaEpp[]       @relation("EppEliminadaPor")
 
   @@map("usuarios")
 }
@@ -109,7 +115,7 @@ model UsuarioModulo {
   id        Int     @id @default(autoincrement())
   usuarioId Int     @map("usuario_id")
   usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  modulo    String // "dashboard" | "rrhh" | "operaciones" | "finanzas" | "administracion"
+  modulo    String // "dashboard" | "rrhh" | "operaciones" | "finanzas" | "epp" | "administracion"
 
   @@unique([usuarioId, modulo])
   @@map("usuario_modulos")
@@ -201,8 +207,27 @@ model Personal {
   cursos             Curso[]
   equipos            Equipo[]
   asignacionesEquipo AsignacionEquipo[]
+  empresasVinculo    PersonalEmpresa[]
+  entregasEpp        EntregaEpp[]
 
   @@map("personal")
+}
+
+// Vínculo simple persona–empresa, SIN contrato: lo crea Entrega de EPP al
+// dar de alta (o elegir) a un trabajador de una empresa que no registra
+// contratos en Activo360 (Procesos Productivos). No es un contrato: no
+// tiene fechas ni estado, no genera avisos y no aparece en RRHH (RRHH solo
+// lista personal con contrato). Solo sirve para que el selector de
+// trabajadores de EPP lo muestre en esa empresa.
+model PersonalEmpresa {
+  personalId Int      @map("personal_id")
+  personal   Personal @relation(fields: [personalId], references: [id], onDelete: Cascade)
+  empresaId  Int      @map("empresa_id")
+  empresa    Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  creadoEn   DateTime @default(now()) @map("creado_en")
+
+  @@id([personalId, empresaId])
+  @@map("personal_empresas")
 }
 
 enum TipoContrato {
@@ -555,6 +580,80 @@ model HistorialVehiculo {
 }
 
 // ============================================================
+// Entrega de EPP — catálogo de tipos y registro de entregas (kardex
+// PP-SST-F-045). Sin control de stock por ahora: cantidad + tipo bastan
+// para enlazar movimientos de almacén más adelante.
+// ============================================================
+
+// Catálogo GLOBAL (no por empresa), como los tipos de equipo. El nombre es
+// único también sin distinguir mayúsculas (índice sobre lower(nombre) en
+// la migración 20261215180000_entrega_epp).
+model TipoEpp {
+  id            Int          @id @default(autoincrement())
+  nombre        String       @unique
+  // Vida útil en meses (1 a 120, CHECK en la base): la fecha de renovación
+  // de una entrega se calcula como entrega + N meses (sumarMeses de
+  // lib/vigenciaInspeccion.js). NULL = sin vida útil: se escribe a mano.
+  vidaUtilMeses Int?         @map("vida_util_meses")
+  // Desactivado: no se registran entregas nuevas ni avisa la renovación;
+  // las entregas existentes se conservan.
+  activo        Boolean      @default(true)
+  creadoEn      DateTime     @default(now()) @map("creado_en")
+  actualizadoEn DateTime     @default(now()) @updatedAt @map("actualizado_en")
+  entregas      EntregaEpp[]
+
+  @@map("tipos_epp")
+}
+
+// Columna MOTIVO del formato: D, H o R.
+enum MotivoEntregaEpp {
+  DOTACION   // D — Dotación normal
+  RENOVACION // H — Renovación por deterioro
+  REPOSICION // R — Reposición por hurto/pérdida
+}
+
+// Una fila del kardex. Borrado lógico: eliminar marca eliminadoEn y
+// eliminadoPorId (la fila queda para auditoría y no se muestra). Avisa la
+// renovación solo la ÚLTIMA entrega de cada trabajador + tipo + empresa
+// (alertas.service.js), así lo ya renovado deja de figurar como vencido.
+model EntregaEpp {
+  id               Int              @id @default(autoincrement())
+  empresaId        Int              @map("empresa_id")
+  empresa          Empresa          @relation(fields: [empresaId], references: [id])
+  personalId       Int              @map("personal_id")
+  personal         Personal         @relation(fields: [personalId], references: [id], onDelete: Restrict)
+  tipoEppId        Int              @map("tipo_epp_id")
+  tipoEpp          TipoEpp          @relation(fields: [tipoEppId], references: [id], onDelete: Restrict)
+  cantidad         Int // 1 a 999 (CHECK en la base)
+  motivo           MotivoEntregaEpp
+  fechaEntrega     DateTime         @map("fecha_entrega") @db.Date
+  // NULL = no se renueva (tipo sin vida útil, o se quitó a propósito: por
+  // ejemplo, el trabajador ya no está). Sin fecha no hay aviso.
+  fechaRenovacion  DateTime?        @map("fecha_renovacion") @db.Date
+  // true: la fecha de renovación la escribió (o la quitó) el usuario; false:
+  // salió de la vida útil del tipo.
+  renovacionManual Boolean          @default(false) @map("renovacion_manual")
+  comentario       String?
+
+  // Auditoría. SetNull: borrar a un usuario no borra el registro; pero
+  // usuarios.service.js no deja eliminar a quien tiene entregas (se
+  // desactiva), así el rastro se conserva.
+  creadoPorId      Int?             @map("creado_por_id")
+  creadoPor        Usuario?         @relation("EppCreadaPor", fields: [creadoPorId], references: [id], onDelete: SetNull)
+  creadoEn         DateTime         @default(now()) @map("creado_en")
+  actualizadoPorId Int?             @map("actualizado_por_id")
+  actualizadoPor   Usuario?         @relation("EppEditadaPor", fields: [actualizadoPorId], references: [id], onDelete: SetNull)
+  actualizadoEn    DateTime?        @map("actualizado_en")
+  eliminadoPorId   Int?             @map("eliminado_por_id")
+  eliminadoPor     Usuario?         @relation("EppEliminadaPor", fields: [eliminadoPorId], references: [id], onDelete: SetNull)
+  eliminadoEn      DateTime?        @map("eliminado_en")
+
+  @@index([empresaId, tipoEppId, personalId])
+  @@index([personalId])
+  @@map("entregas_epp")
+}
+
+// ============================================================
 // Finanzas — Facturas (por cobrar), Facturas por pagar, Gastos
 // ============================================================
 
@@ -737,7 +836,7 @@ model PushSubscription {
 // que se repite a medida que se acerca la fecha, no una alerta única.
 model AlertaNotificada {
   id        Int      @id @default(autoincrement())
-  tipo      String // "contrato" | "curso" | "documento_vehiculo" | "equipo_inspeccion"
+  tipo      String // "contrato" | "curso" | "documento_vehiculo" | "equipo_inspeccion" | "entrega_epp" | …
   entidadId Int      @map("entidad_id")
   fecha     DateTime @default(now()) @db.Date
   creadoEn  DateTime @default(now()) @map("creado_en")

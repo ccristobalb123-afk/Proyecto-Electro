@@ -4,6 +4,7 @@ import GlobalSearch from "./GlobalSearch";
 import {
   IconDashboard,
   IconRrhh,
+  IconCasco,
   IconOperaciones,
   IconFinanzas,
   IconAdministracion,
@@ -97,6 +98,7 @@ const NAV_ITEMS = [
   { to: "/rrhh", modulo: "rrhh", label: "RRHH", Icon: IconRrhh },
   { to: "/operaciones", modulo: "operaciones", label: "Operaciones", Icon: IconOperaciones },
   { to: "/finanzas", modulo: "finanzas", label: "Finanzas", Icon: IconFinanzas },
+  { to: "/epp", modulo: "epp", label: "Entrega de EPP", Icon: IconCasco },
   { to: "/administracion", modulo: "administracion", label: "Administración", Icon: IconAdministracion },
 ];
 

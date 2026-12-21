@@ -8,6 +8,7 @@ import {
   IconBell,
   IconClipboardCheck,
   IconChevronLeft,
+  IconCasco,
 } from "../components/icons/Icons";
 import * as notificacionesService from "../services/notificacionesService";
 import { useAsyncList } from "../hooks/useAsyncList";
@@ -94,6 +95,7 @@ function resumenComparativo(datos, fin) {
 
 const ICONO_POR_TIPO = {
   curso: IconClipboardCheck,
+  epp: IconCasco,
   contrato: IconContrato,
   equipo: IconWrench,
   vehiculo: IconTruck,

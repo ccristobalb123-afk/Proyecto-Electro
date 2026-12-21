@@ -10,7 +10,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "seed": "node prisma/seed/seed.js",
-    "test": "node --test src/lib/vigenciaInspeccion.test.js src/lib/empresas.test.js"
+    "test": "node --test src/lib/vigenciaInspeccion.test.js src/lib/empresas.test.js src/lib/plantillaXlsx.test.js src/lib/epp.test.js"
   },
   "dependencies": {
     "@prisma/client": "^5.20.0",
@@ -22,6 +22,7 @@
     "express-rate-limit": "^7.4.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
+    "jszip": "3.10.2",
     "multer": "^2.5.0",
     "nodemailer": "^10.1.4",
     "otpauth": "^9.3.1",

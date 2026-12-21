@@ -8,6 +8,7 @@ import {
   IconTruck,
   IconClipboardCheck,
   IconInvoice,
+  IconCasco,
 } from "../icons/Icons";
 import EtiquetaUrgencia from "./EtiquetaUrgencia";
 import { useAlertas, useAlPedirPanelAlertas } from "../../hooks/useAlertas";
@@ -52,6 +53,7 @@ function iconoDe(tipo) {
   if (tipo === "vehiculo") return IconTruck;
   if (tipo === "contrato") return IconContrato;
   if (tipo === "factura" || tipo === "facturaPagar") return IconInvoice;
+  if (tipo === "epp") return IconCasco;
   return IconClipboardCheck;
 }
 

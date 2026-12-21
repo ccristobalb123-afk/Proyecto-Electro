@@ -40,21 +40,33 @@ const CHIP = `relative inline-flex min-h-8 max-w-full items-center gap-1.5 round
   after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']`;
 const CHIP_TEXTO = "min-w-0 truncate";
 const CHIP_X = "shrink-0 text-muted";
+// Filtro de fecha (tipo "fecha", Entrega de EPP: desde / hasta): el mismo
+// aspecto que los selectores de .filters (filters.css), con su nombre a la
+// vista porque un campo de fecha no tiene una opción «Todas…» que lo diga.
+const FECHA_ETIQUETA = "inline-flex shrink-0 items-center gap-1.5 text-[13px] text-muted";
+const FECHA_CAMPO = `h-(--control-height-md) rounded border border-control [background:var(--card)] px-2.5 font-body text-[13px]
+  text-muted`;
+
+/** "2026-12-05" → "05/12/2026" (chips). */
+const fechaCorta = (dia) => dia.split("-").reverse().join("/");
 
 /**
  * @param {object} props
  * @param {{id:string, etiqueta:string, placeholder:string, valor:string, onCambio:Function}} props.busqueda
- * @param {Array<{id:string, etiqueta:string, todos:string, valor:string, onCambio:Function, opciones:Array<{valor:string, texto:string, corto?:string}>}>} props.filtros
+ * @param {Array<{id:string, etiqueta:string, todos:string, valor:string, onCambio:Function, opciones:Array<{valor:string, texto:string, corto?:string}>, tipo?:"fecha", min?:string, max?:string}>} props.filtros
  *   Cada selector. `etiqueta` ("Empresa") es el nombre del filtro (etiqueta en
  *   el panel y en el chip); `todos` ("Todas las empresas"), la opción vacía.
  *   `corto`, si está, es lo que muestra el chip en vez de `texto` (para que
  *   un chip no ocupe toda la fila en celular).
+ *   Con `tipo: "fecha"` es un campo de fecha ("AAAA-MM-DD"; sin `todos` ni
+ *   `opciones`; `min` y `max` opcionales) y el chip dice «Desde 05/12/2026».
  */
 export default function BarraFiltros({ busqueda, filtros }) {
   const [panelAbierto, setPanelAbierto] = useState(false);
   const idPanel = useId();
   const puestos = filtros.filter((f) => f.valor);
   const textoDe = (f) => {
+    if (f.tipo === "fecha") return `${f.etiqueta} ${fechaCorta(f.valor)}`;
     const o = f.opciones.find((x) => x.valor === f.valor);
     return o ? (o.corto ?? o.texto) : f.valor;
   };
@@ -62,9 +74,12 @@ export default function BarraFiltros({ busqueda, filtros }) {
 
   return (
     <>
-      <div className="filters">
+      {/* lg:flex-wrap: si en escritorio no caben todos (Entrega de EPP tiene
+          seis), pasan a la fila siguiente en vez de salirse de la pantalla. */}
+      <div className="filters lg:flex-wrap">
         <div className={FILA_BUSQUEDA}>
-          <div className="search">
+          {/* lg:min-w: con muchos filtros, los selectores no aplastan la búsqueda. */}
+          <div className="search lg:min-w-[220px]">
             <label htmlFor={busqueda.id} className="sr-only">
               {busqueda.etiqueta}
             </label>
@@ -85,16 +100,23 @@ export default function BarraFiltros({ busqueda, filtros }) {
           )}
         </div>
 
-        {filtros.map((f) => (
-          <select key={f.id} className="max-lg:hidden" value={f.valor} onChange={(e) => f.onCambio(e.target.value)} aria-label={`Filtrar por ${f.etiqueta.toLowerCase()}`}>
-            <option value="">{f.todos}</option>
-            {f.opciones.map((o) => (
-              <option key={o.valor} value={o.valor}>
-                {o.texto}
-              </option>
-            ))}
-          </select>
-        ))}
+        {filtros.map((f) =>
+          f.tipo === "fecha" ? (
+            <label key={f.id} className={`${FECHA_ETIQUETA} max-lg:hidden`}>
+              {f.etiqueta}
+              <input type="date" className={FECHA_CAMPO} value={f.valor} min={f.min} max={f.max} onChange={(e) => f.onCambio(e.target.value)} />
+            </label>
+          ) : (
+            <select key={f.id} className="max-lg:hidden" value={f.valor} onChange={(e) => f.onCambio(e.target.value)} aria-label={`Filtrar por ${f.etiqueta.toLowerCase()}`}>
+              <option value="">{f.todos}</option>
+              {f.opciones.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.texto}
+                </option>
+              ))}
+            </select>
+          )
+        )}
         {puestos.length > 0 && (
           <button type="button" className={`${LIMPIAR} max-lg:hidden`} onClick={limpiar}>
             Limpiar filtros
@@ -121,14 +143,18 @@ export default function BarraFiltros({ busqueda, filtros }) {
           {filtros.map((f) => (
             <div className={CAMPO} key={f.id}>
               <label htmlFor={`${idPanel}-${f.id}`}>{f.etiqueta}</label>
-              <select id={`${idPanel}-${f.id}`} value={f.valor} onChange={(e) => f.onCambio(e.target.value)}>
-                <option value="">{f.todos}</option>
-                {f.opciones.map((o) => (
-                  <option key={o.valor} value={o.valor}>
-                    {o.texto}
-                  </option>
-                ))}
-              </select>
+              {f.tipo === "fecha" ? (
+                <input id={`${idPanel}-${f.id}`} type="date" value={f.valor} min={f.min} max={f.max} onChange={(e) => f.onCambio(e.target.value)} />
+              ) : (
+                <select id={`${idPanel}-${f.id}`} value={f.valor} onChange={(e) => f.onCambio(e.target.value)}>
+                  <option value="">{f.todos}</option>
+                  {f.opciones.map((o) => (
+                    <option key={o.valor} value={o.valor}>
+                      {o.texto}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           ))}
         </div>

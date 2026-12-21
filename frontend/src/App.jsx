@@ -17,6 +17,7 @@ const Rrhh = lazy(() => import("./pages/Rrhh"));
 const Operaciones = lazy(() => import("./pages/Operaciones"));
 const Finanzas = lazy(() => import("./pages/Finanzas"));
 const Administracion = lazy(() => import("./pages/Administracion"));
+const Epp = lazy(() => import("./pages/Epp"));
 
 // El menú y la barra de arriba (AppShell) para mostrar el error de una
 // página que falló antes de dibujarlos (por ejemplo, en el cuerpo de la
@@ -111,6 +112,14 @@ export default function App() {
           element={
             <ProtectedRoute modulo="finanzas">
               <Pagina titulo="Finanzas"><Finanzas /></Pagina>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/epp"
+          element={
+            <ProtectedRoute modulo="epp">
+              <Pagina titulo="Entrega de EPP"><Epp /></Pagina>
             </ProtectedRoute>
           }
         />

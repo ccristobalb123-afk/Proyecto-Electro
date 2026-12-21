@@ -9,5 +9,6 @@ export const MODULOS_DISPONIBLES = [
   { id: "rrhh", nombre: "RRHH" },
   { id: "operaciones", nombre: "Operaciones" },
   { id: "finanzas", nombre: "Finanzas" },
+  { id: "epp", nombre: "Entrega de EPP" },
   { id: "administracion", nombre: "Administración" },
 ];

@@ -260,6 +260,7 @@
   html .search,
   html .month-select,
   html .filters select,
+  html .filters input[type="date"],
   html .equipo-card-select select,
   html .aviso-input-row input {
     min-height: 44px;

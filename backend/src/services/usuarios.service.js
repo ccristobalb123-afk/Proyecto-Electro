@@ -233,11 +233,13 @@ export async function cambiarEstadoUsuario(usuarioId, activo, solicitante) {
 // usuario se borrara, su nombre desaparecería de la hoja de vida de
 // equipos y vehículos (onDelete: SetNull → "Sistema").
 async function contarRegistrosAsociados(tx, usuarioId) {
-  const [historialEquipo, historialVehiculo] = await Promise.all([
+  const [historialEquipo, historialVehiculo, entregasEpp] = await Promise.all([
     tx.historialEquipo.count({ where: { usuarioId } }),
     tx.historialVehiculo.count({ where: { usuarioId } }),
+    // Auditoría de Entrega de EPP: quién registró, editó o eliminó.
+    tx.entregaEpp.count({ where: { OR: [{ creadoPorId: usuarioId }, { actualizadoPorId: usuarioId }, { eliminadoPorId: usuarioId }] } }),
   ]);
-  return historialEquipo + historialVehiculo;
+  return historialEquipo + historialVehiculo + entregasEpp;
 }
 
 // Borrado definitivo. A diferencia de desactivar, no se puede deshacer:
@@ -265,7 +267,7 @@ export async function eliminarUsuario(usuarioId, solicitante) {
       const asociados = await contarRegistrosAsociados(tx, usuarioId);
       if (asociados > 0) {
         throw conflicto(
-          `No se puede eliminar a ${usuario.nombre}: tiene ${asociados} ${asociados === 1 ? "registro asociado" : "registros asociados"} en el historial de equipos y vehículos. Puedes desactivarlo en su lugar.`,
+          `No se puede eliminar a ${usuario.nombre}: tiene ${asociados} ${asociados === 1 ? "registro asociado" : "registros asociados"} en el historial de equipos y vehículos o en Entrega de EPP. Puedes desactivarlo en su lugar.`,
           "USUARIO_CON_REGISTROS"
         );
       }

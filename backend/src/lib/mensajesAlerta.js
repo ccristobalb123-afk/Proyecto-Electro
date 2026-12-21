@@ -45,7 +45,7 @@ const dias = (n) => `${n} ${n === 1 ? "día" : "días"}`;
 /**
  * Crea un aviso (solo datos; el texto lo arma construirMensaje).
  * @param {object} p
- * @param {string} p.tipo        contrato | curso | vehiculo | equipo | factura
+ * @param {string} p.tipo        contrato | curso | vehiculo | equipo | factura | epp
  * @param {number} p.entidadId   id del registro
  * @param {string} p.claveDedupe clave diaria en AlertaNotificada (ej. "documento_vehiculo")
  * @param {string} p.que         nombre legible para el título ("SOAT", "Contrato", "EMO"…)
@@ -56,7 +56,7 @@ const dias = (n) => `${n} ${n === 1 ? "día" : "días"}`;
  * @param {number} p.diasAnticipacion
  * @param {string} p.empresa     nombre de la empresa ("CorevexSAC")
  * @param {string[]} p.empresas  slugs con acceso (para filtrar y para el push)
- * @param {string} p.modulo      módulo necesario para verlo (rrhh | operaciones | finanzas)
+ * @param {string} p.modulo      módulo necesario para verlo (rrhh | operaciones | finanzas | epp)
  * @param {string} p.url         a dónde lleva al tocarlo
  * @param {boolean} [p.vencidoSinLimite] true para la campana y el Dashboard: lo
  *   vencido se muestra siempre, no solo los primeros días (el push sí tiene límite)

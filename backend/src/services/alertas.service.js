@@ -19,6 +19,7 @@ import {
   MAX_PUSH_INDIVIDUALES,
 } from "../lib/mensajesAlerta.js";
 import { identificadorEquipo, mantenimientoDesdePorEquipo, COLUMNAS_SIN_FOTOS } from "./equipos.service.js";
+import { idsDeUltimas, DIAS_AVISO_EPP } from "../lib/epp.js";
 import { enviarAUsuario } from "./push.service.js";
 
 // Solo se traen de la base los registros que PUEDEN estar en ventana:
@@ -139,7 +140,37 @@ export async function recolectarAvisos({ modo = "push" } = {}) {
   }
 
   avisos.push(...(await avisosDeFacturas({ desde, lista })));
+  avisos.push(...(await avisosDeEpp({ lista })));
   return avisos;
+}
+
+// Renovación de EPP: solo la ÚLTIMA entrega de cada trabajador + tipo +
+// empresa (las anteriores ya se reemplazaron), sin las eliminadas, sin las
+// que no se renuevan (sin fecha) y sin los tipos desactivados. Se avisa
+// desde DIAS_AVISO_EPP (30) días antes, como los demás vencimientos.
+async function avisosDeEpp({ lista }) {
+  const entregas = await db.entregaEpp.findMany({
+    where: { eliminadoEn: null },
+    select: {
+      id: true, personalId: true, tipoEppId: true, empresaId: true, fechaEntrega: true, fechaRenovacion: true,
+      personal: { select: { nombre: true, dni: true } },
+      tipoEpp: { select: { nombre: true, activo: true } },
+      empresa: { select: { nombre: true, slug: true } },
+    },
+  });
+  const ultimas = idsDeUltimas(entregas);
+  return entregas
+    .filter((e) => ultimas.has(e.id) && e.fechaRenovacion && e.tipoEpp.activo)
+    .map((e) =>
+      crearAviso({
+        tipo: "epp", entidadId: e.id, claveDedupe: "entrega_epp",
+        que: "Renovación de EPP", genero: "f", sujeto: `La renovación de «${e.tipoEpp.nombre}» de ${e.personal.nombre}`,
+        fecha: e.fechaRenovacion, diasAnticipacion: DIAS_AVISO_EPP, vencidoSinLimite: lista,
+        empresa: e.empresa.nombre, empresas: [e.empresa.slug], modulo: "epp",
+        url: `/epp?vista=trabajadores&q=${encodeURIComponent(e.personal.dni)}`,
+      })
+    )
+    .filter(Boolean);
 }
 
 // Facturas por cobrar y por pagar, mientras estén impagas (ni anuladas

@@ -90,6 +90,26 @@ export function IconContrato(props) {
   );
 }
 
+// Casco de seguridad: Entrega de EPP (menú, avisos).
+export function IconCasco(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 16a8 8 0 0 1 16 0" />
+      <path d="M10 8.3V5.5a2 2 0 0 1 4 0v2.8" />
+      <path d="M2.5 16h19v2.5h-19z" />
+    </svg>
+  );
+}
+
+export function IconDownload(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="M7 10l5 5 5-5M12 15V3" />
+    </svg>
+  );
+}
+
 export function IconWrench(props) {
   return (
     <svg {...base} {...props}>

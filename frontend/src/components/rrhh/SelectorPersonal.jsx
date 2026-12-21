@@ -16,10 +16,11 @@ const ELEGIDO = "flex flex-wrap items-center justify-between gap-2 rounded borde
 
 /**
  * Elegir a una persona escribiendo su nombre o DNI ("Nuevo registro" de
- * Cursos / EMO). Cada persona aparece una sola vez, aunque tenga
- * contrato en las dos empresas. Ya elegida, queda fija con "Cambiar".
+ * Cursos / EMO, y Entrega de EPP). Cada persona aparece una sola vez,
+ * aunque tenga contrato en las dos empresas. Ya elegida, queda fija con
+ * "Cambiar". `sinCoincidencias` (texto) cambia el aviso de lista vacía.
  */
-export default function SelectorPersonal({ trabajadores, value, onChange }) {
+export default function SelectorPersonal({ trabajadores, value, onChange, sinCoincidencias = "No hay personal con contrato que coincida" }) {
   const [texto, setTexto] = useState("");
   const listaId = useId();
   const elegido = trabajadores.find((t) => t.dni === value);
@@ -69,7 +70,7 @@ export default function SelectorPersonal({ trabajadores, value, onChange }) {
       {coincidencias.length > MAX_OPCIONES && (
         <p className={AYUDA}>Mostrando {MAX_OPCIONES} de {coincidencias.length}: escribe más para acotar.</p>
       )}
-      {coincidencias.length === 0 && <p className={AYUDA}>No hay personal con contrato que coincida con «{texto}».</p>}
+      {coincidencias.length === 0 && <p className={AYUDA}>{sinCoincidencias} con «{texto}».</p>}
     </div>
   );
 }

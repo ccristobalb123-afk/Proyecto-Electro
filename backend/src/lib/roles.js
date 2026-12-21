@@ -1,9 +1,9 @@
-// Los 5 módulos que existen en el sistema — la LISTA de módulos
+// Los 6 módulos que existen en el sistema — la LISTA de módulos
 // posibles es fija en código (son las páginas reales que existen en
 // el frontend), pero qué módulos ve CADA USUARIO vive directo en la
 // base de datos (tabla UsuarioModulo), sin pasar por un "rol" con
 // nombre intermedio.
-export const MODULOS_DISPONIBLES = ["dashboard", "rrhh", "operaciones", "finanzas", "administracion"];
+export const MODULOS_DISPONIBLES = ["dashboard", "rrhh", "operaciones", "finanzas", "epp", "administracion"];
 
 // `usuario` acá es el registro ya cargado con su relación `modulos`
 // incluida (ver auth.middleware.js, que la carga junto con el usuario
