@@ -118,6 +118,13 @@
     transition: none;
   }
 
+  /* Grupos del menú lateral (MenuLateral.jsx): se abren sin desplegarse ni
+     girar la flecha; el contenido sigue apareciendo con un fundido */
+  html .nav-grupo-panel,
+  html .nav-grupo-flecha {
+    transition: none;
+  }
+
   /* Pulso infinito del aviso de inactividad: el mensaje y el color
      ya comunican la advertencia */
   html .aviso-inactividad-icono-container {

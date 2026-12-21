@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
 import { Modal, ModalActions } from "../components/shared/Modal";
 import ModalPasswordGenerada from "../components/administracion/ModalPasswordGenerada";
@@ -16,6 +17,7 @@ import { useDebounce } from "../hooks/useDebounce";
 import { useAsyncList } from "../hooks/useAsyncList";
 import { useModal } from "../hooks/useModal";
 import { useAccion } from "../hooks/useAccion";
+import { useClaveDeEnlace, useFiltrosEnUrl, valorPermitido } from "../hooks/useFiltrosEnUrl";
 import { BotonCarga } from "../components/shared/Carga";
 import Esqueleto from "../components/shared/Esqueleto";
 import EstadoVacio from "../components/shared/EstadoVacio";
@@ -129,7 +131,20 @@ function CampoCargo({ valor, onCambiar }) {
   );
 }
 
-export default function Administracion() {
+// Pestañas solo del SuperAdmin, en la URL (?tab=empresas o ?tab=vigencias;
+// Usuarios va sin parámetro): enlaces directos desde el menú lateral, y la
+// pestaña se conserva al recargar o al volver atrás.
+const PESTANAS_SUPERADMIN = ["empresas", "vigencias"];
+
+// Un enlace que llega estando ya en la página (el menú lateral, «atrás»)
+// la vuelve a montar con su pestaña; los cambios de pestaña de la propia
+// página no (useClaveDeEnlace).
+export default function AdministracionConEnlace() {
+  const clave = useClaveDeEnlace();
+  return <Administracion key={clave} />;
+}
+
+function Administracion() {
   const { mostrarToast } = useToast();
   const { confirmar } = useConfirm();
   const acciones = useAccion();
@@ -140,10 +155,12 @@ export default function Administracion() {
   // la protege: 403 para cualquier otro usuario).
   const esSuperAdmin = !!usuarioActual?.esSuperAdmin;
   const empresas = useEmpresas();
-  const [pestana, setPestana] = useState("usuarios");
+  const [searchParams] = useSearchParams();
+  const [pestana, setPestana] = useState(() => valorPermitido(searchParams.get("tab"), PESTANAS_SUPERADMIN) || "usuarios");
   const verVigencias = esSuperAdmin && pestana === "vigencias";
   const verEmpresas = esSuperAdmin && pestana === "empresas";
   const verUsuarios = !verVigencias && !verEmpresas;
+  useFiltrosEnUrl({ tab: verVigencias || verEmpresas ? pestana : "" });
   // Administración › Empresas: el botón «Nueva empresa» está en la barra
   // superior; `aperturaEmpresa` vuelve a montar el formulario en cada apertura.
   const modalEmpresa = useModal(); // dato = empresa a editar (null = nueva)

@@ -49,6 +49,15 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+/* Menú lateral (AppShell.jsx, MenuLateral.jsx): sobre el navy, el anillo
+   --accion casi no se ve, y los enlaces no tenían uno propio. Anillo claro
+   (--on-ink) y por dentro, porque el menú recorta lo que sobresale
+   (overflow-y: auto y los paneles de los grupos). 0-2-1. */
+.sidebar :is(a, button):focus-visible {
+  outline: 2px solid var(--on-ink);
+  outline-offset: -2px;
+}
+
 /* Fila de una ficha desplegable (RRHH > Cursos / EMO y Operaciones >
    Asignaciones, clasesFicha.js): el anillo va por dentro del borde, porque
    la ficha recorta lo que sobresale (overflow: hidden). 0-2-0. */

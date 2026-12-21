@@ -1,13 +1,8 @@
 import { useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import GlobalSearch from "./GlobalSearch";
+import MenuLateral from "./MenuLateral";
 import {
-  IconDashboard,
-  IconRrhh,
-  IconCasco,
-  IconOperaciones,
-  IconFinanzas,
-  IconAdministracion,
   IconMenu,
   IconClose,
   IconLock,
@@ -27,8 +22,8 @@ import { useToast } from "../../context/ToastContext";
 /* Estilos con Tailwind (ver docs/tailwind.md). Las clases sin utilidades que
    quedan son ganchos de reglas sin capa de otros archivos:
    - sidebar: sin deslizamiento con movimiento reducido (motion.css);
-   - sidebar-cerrar, hamburger-btn, logout-btn y los enlaces de .nav: alto
-     táctil de 44px (responsive.css);
+   - sidebar-cerrar, hamburger-btn y logout-btn: alto táctil de 44px
+     (responsive.css); el menú (nav) está en MenuLateral.jsx;
    - main: reglas de cada pantalla con ".main" delante (responsive.css,
      tarjetas.css);
    - topbar-accion-texto: el texto del botón de acción de cada pantalla (el
@@ -70,13 +65,6 @@ const SIDEBAR_ABIERTO = "max-lg:[transform:translateX(0)] max-lg:[box-shadow:20p
 const OVERLAY = `hidden max-lg:fixed max-lg:inset-0 max-lg:block max-lg:z-(--z-drawer-overlay)
   max-lg:[background:color-mix(in_srgb,var(--ink-2)_50%,transparent)]`;
 const BOTON_ICONO_BARRA = "[background:none] [border:none] rounded cursor-pointer";
-const NAV_LINK = `flex items-center gap-3 rounded px-3 py-2.5 text-[14px] font-medium [border-left:3px_solid_transparent]
-  [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:flex-none`;
-// Activo: azul vivo (--nav-activo) con las esquinas de los controles. El
-// borde izquierdo queda transparente pero se conserva: sus 3px sostienen la
-// posición del texto.
-const NAV_ACTIVO = "[background:var(--nav-activo)] text-on-accent";
-const NAV_INACTIVO = "text-on-ink-soft hover:[background:color-mix(in_srgb,var(--on-ink)_8%,transparent)] hover:text-on-ink";
 const LOGOUT = `logout-btn ${BOTON_ICONO_BARRA} flex flex-none items-center justify-center p-1.5 text-on-ink-muted
   hover:[background:rgba(255,255,255,0.06)] hover:text-on-ink`;
 // El topbar queda quieto arriba; solo .main hace scroll, así que la barra
@@ -93,22 +81,13 @@ const MAIN = `main min-h-0 flex-1 overflow-y-auto p-7
 // tape la última tarjeta (56px del botón + 16px de margen + 16px de aire).
 const MAIN_CON_FAB = "max-md:[&&]:pb-[calc(88px+env(safe-area-inset-bottom))]";
 
-const NAV_ITEMS = [
-  { to: "/dashboard", modulo: "dashboard", label: "Dashboard", Icon: IconDashboard },
-  { to: "/rrhh", modulo: "rrhh", label: "RRHH", Icon: IconRrhh },
-  { to: "/operaciones", modulo: "operaciones", label: "Operaciones", Icon: IconOperaciones },
-  { to: "/finanzas", modulo: "finanzas", label: "Finanzas", Icon: IconFinanzas },
-  { to: "/epp", modulo: "epp", label: "Entrega de EPP", Icon: IconCasco },
-  { to: "/administracion", modulo: "administracion", label: "Administración", Icon: IconAdministracion },
-];
-
 export function AppShell({ title, topbarExtra, children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [modalPassword, setModalPassword] = useState(false);
   const [modalSesiones, setModalSesiones] = useState(false);
-  const { usuario, tieneAcceso, logout } = useAuth();
+  const { usuario, logout } = useAuth();
   const empresas = useEmpresas();
   const { mostrarToast } = useToast();
 
@@ -119,12 +98,6 @@ export function AppShell({ title, topbarExtra, children }) {
     await logout();
     navigate("/login");
   }
-
-  // Solo se muestran los módulos a los que el usuario tiene acceso según
-  // su rol. Esto es solo experiencia visual (punto 1.5 del roadmap): el
-  // backend vuelve a validar el permiso en cada endpoint, ocultar la
-  // opción del menú no es, por sí solo, seguridad real.
-  const itemsVisibles = NAV_ITEMS.filter((item) => tieneAcceso(item.modulo));
 
   // La acción de la pantalla va al FAB en celular; el buscador del Dashboard
   // (DefaultTopbarExtra) no es una acción y se queda en el encabezado.
@@ -153,19 +126,10 @@ export function AppShell({ title, topbarExtra, children }) {
           </button>
         </div>
 
-        <nav className="nav flex flex-1 flex-col gap-0.5 px-3 py-4">
-          {itemsVisibles.map(({ to, label, Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) => `${NAV_LINK} ${isActive ? NAV_ACTIVO : NAV_INACTIVO}`}
-              onClick={() => setMenuAbierto(false)}
-            >
-              <Icon />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        {/* Grupos en acordeón con enlace directo a cada pestaña; solo los
+            módulos del usuario (MenuLateral.jsx). En tablet y celular,
+            elegir un enlace cierra el panel. */}
+        <MenuLateral onNavegar={() => setMenuAbierto(false)} />
 
         {/* Dos filas: avatar + nombre/empresas arriba, botones abajo. */}
         <div className="flex flex-wrap items-center gap-2.5 border-t border-t-ink-border p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
