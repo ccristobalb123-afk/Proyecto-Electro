@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GRUPOS_MENU, enSecciones, gruposVisibles, hrefDe, itemActual } from "./menuLateral.js";
+import { GRUPOS_MENU, encabezadoDe, enSecciones, gruposVisibles, hrefDe, itemActual } from "./menuLateral.js";
 
 const TODOS = ["dashboard", "rrhh", "operaciones", "finanzas", "epp", "administracion"];
 const conModulos = (modulos, esSuperAdmin = false) => gruposVisibles(GRUPOS_MENU, { tieneAcceso: (m) => modulos.includes(m), esSuperAdmin });
@@ -54,4 +54,18 @@ test("secciones dentro de Personas solo si se ven las dos", () => {
   const personas = (mods) => conModulos(mods).find((g) => g.id === "personas").items;
   assert.deepEqual(enSecciones(personas(["rrhh", "epp"])).map((s) => s.texto), ["RRHH", "Entrega de EPP"]);
   assert.deepEqual(enSecciones(personas(["rrhh"])).map((s) => s.texto), [null]);
+});
+
+test("encabezado: subsección como título, grupo encima y hermanas visibles", () => {
+  const super_ = conModulos(TODOS, true);
+  const e = encabezadoDe(super_, "/operaciones", "?tab=vehiculos&q=abc");
+  assert.deepEqual([e.grupo, e.titulo, e.hermanos.map((i) => i.valor).join()], ["Operaciones", "Vehículos", "equipos,vehiculos,asignaciones"]);
+  const epp = encabezadoDe(super_, "/epp", "?vista=tipos");
+  assert.deepEqual([epp.grupo, epp.titulo, epp.hermanos.length], ["Entrega de EPP", "Tipos de EPP", 3]);
+  assert.equal(encabezadoDe(super_, "/rrhh", "").grupo, "RRHH");
+  // Sin SuperAdmin, Administración solo tiene Usuarios: sin selector.
+  const admin = encabezadoDe(conModulos(TODOS), "/administracion", "?tab=vigencias");
+  assert.deepEqual([admin.titulo, admin.hermanos.length], ["Usuarios", 1]);
+  assert.equal(encabezadoDe(super_, "/dashboard", ""), null);
+  assert.equal(encabezadoDe(super_, "/login", ""), null);
 });

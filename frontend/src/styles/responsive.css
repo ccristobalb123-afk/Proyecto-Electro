@@ -47,29 +47,6 @@
     grid-template-columns: 1fr;
   }
 
-  /* Pestañas: ocupan todo el ancho y, si no entran (ej. "Facturas por
-     pagar" en 360px), se desplazan horizontalmente dentro de su propia
-     barra en vez de partirse en 2 líneas o empujar la página. */
-  .main .tabs {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-
-  .main .tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* 12px por lado: con 16px "Gastos" quedaba cortado en el borde a
-     360px; así las 3 pestañas de Finanzas entran sin desplazar. */
-  .main .tabs button {
-    flex: 1 0 auto;
-    white-space: nowrap;
-    padding-inline: var(--space-3);
-  }
-
   /* Red de seguridad: si algún contenido se pasa de ancho, que no
      aparezca scroll horizontal en toda la página. Las causas conocidas
      (tarjetas, acciones, grillas) ya se corrigen una por una. */
@@ -206,11 +183,11 @@
   html .btn-secondary,
   html .btn-danger,
   html .btn-outline-sm,
-  html .tabs button,
   html .doc-chip,
   html .notificaciones-bell__push-toggle,
   html .nav a,
   html .nav-grupo-boton,
+  html .titulo-selector,
   html .co-choice label,
   html .igv-choice label,
   html .btn-confirm-primary,

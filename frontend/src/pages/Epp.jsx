@@ -1,7 +1,6 @@
 import { AppShell } from "../components/layout/AppShell";
 import { IconDownload, IconPlus } from "../components/icons/Icons";
 import BarraFiltros from "../components/shared/BarraFiltros";
-import { PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL, PESTANAS } from "../components/shared/clasesPestanas";
 import FichasEntregas from "../components/epp/FichasEntregas";
 import ModalEntrega from "../components/epp/ModalEntrega";
 import ModalKardex from "../components/epp/ModalKardex";
@@ -11,12 +10,6 @@ import { useEppManager, ESTADO_LABEL_EPP, MOTIVOS_EPP } from "../hooks/useEppMan
 import { useClaveDeEnlace } from "../hooks/useFiltrosEnUrl";
 import { useEmpresas } from "../hooks/useEmpresas";
 import { opcionesEmpresa } from "../utils/empresas";
-
-const PESTANAS_EPP = [
-  { id: "epp", texto: "Por EPP" },
-  { id: "trabajadores", texto: "Por trabajador" },
-  { id: "tipos", texto: "Tipos de EPP" },
-];
 
 // Un enlace que llega estando ya en la página (aviso de la campana,
 // «atrás») la vuelve a montar con sus filtros; los cambios de filtro de la
@@ -34,6 +27,7 @@ function Epp() {
 
   return (
     <AppShell
+      onCambiarSubseccion={m.cambiarVista}
       title="Entrega de EPP"
       topbarExtra={
         enTipos ? (
@@ -49,23 +43,6 @@ function Epp() {
         )
       }
     >
-      <div className={PESTANAS} role="tablist" aria-label="Entrega de EPP">
-        {PESTANAS_EPP.map((p) => (
-          <button
-            key={p.id}
-            id={`tab-epp-${p.id}`}
-            role="tab"
-            type="button"
-            aria-selected={m.vista === p.id}
-            aria-controls="panel-epp"
-            className={`${PESTANA} ${m.vista === p.id ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-            onClick={() => m.cambiarVista(p.id)}
-          >
-            {p.texto}
-          </button>
-        ))}
-      </div>
-
       {!enTipos && (
         <>
           <BarraFiltros
@@ -108,7 +85,7 @@ function Epp() {
         </>
       )}
 
-      <div id="panel-epp" role="tabpanel" aria-labelledby={`tab-epp-${m.vista}`}>
+      <div id="panel-epp">
         {enTipos ? (
           <ListaTiposEpp
             cargando={m.tipos.loading}

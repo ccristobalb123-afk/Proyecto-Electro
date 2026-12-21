@@ -9,7 +9,6 @@ import ModalNuevaFacturaPagar from "../components/finanzas/ModalNuevaFacturaPaga
 import ModalNuevoGasto from "../components/finanzas/ModalNuevoGasto";
 import ModalCategoriasGasto from "../components/finanzas/ModalCategoriasGasto";
 import ModalRegistrarPago from "../components/finanzas/ModalRegistrarPago";
-import { PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL, PESTANAS } from "../components/shared/clasesPestanas";
 import BarraFiltros from "../components/shared/BarraFiltros";
 import { useClaveDeEnlace } from "../hooks/useFiltrosEnUrl";
 import { useAuth } from "../context/AuthContext";
@@ -71,6 +70,7 @@ function Finanzas() {
 
   return (
     <AppShell
+      onCambiarSubseccion={f.cambiarTab}
       title="Finanzas"
       topbarExtra={
         <button className="btn-primary" onClick={f.abrirNuevo} type="button">
@@ -79,45 +79,13 @@ function Finanzas() {
         </button>
       }
     >
-      <div className={PESTANAS} role="tablist" aria-label="Facturas, facturas por pagar o gastos">
-        <button
-          id="tab-facturas"
-          role="tab"
-          aria-selected={f.tab === "facturas"}
-          aria-controls="panel-finanzas"
-          className={`${PESTANA} ${f.tab === "facturas" ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-          onClick={() => f.cambiarTab("facturas")}
-        >
-          Facturas
-        </button>
-        <button
-          id="tab-facturasPagar"
-          role="tab"
-          aria-selected={f.tab === "facturasPagar"}
-          aria-controls="panel-finanzas"
-          className={`${PESTANA} ${f.tab === "facturasPagar" ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-          onClick={() => f.cambiarTab("facturasPagar")}
-        >
-          Facturas por pagar
-        </button>
-        <button
-          id="tab-gastos"
-          role="tab"
-          aria-selected={f.tab === "gastos"}
-          aria-controls="panel-finanzas"
-          className={`${PESTANA} ${f.tab === "gastos" ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-          onClick={() => f.cambiarTab("gastos")}
-        >
-          Gastos
-        </button>
-      </div>
 
       <BarraFiltros
         busqueda={{ id: "buscar-finanzas", ...BUSQUEDA[f.tab], valor: f.busqueda, onCambio: f.setBusqueda }}
         filtros={filtrosDeLaPestana(f, empresas)}
       />
 
-      <div id="panel-finanzas" role="tabpanel" aria-labelledby={`tab-${f.tab}`}>
+      <div id="panel-finanzas">
         {f.tab === "facturas" && (
           <FacturasGrid
             cargando={f.cargando}

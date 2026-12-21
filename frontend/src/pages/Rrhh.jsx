@@ -8,7 +8,6 @@ import CursosPorPersona from "../components/rrhh/CursosPorPersona";
 import ModalNuevoContrato from "../components/rrhh/ModalNuevoContrato";
 import ModalNuevoCurso from "../components/rrhh/ModalNuevoCurso";
 import "./Rrhh.css";
-import { PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL, PESTANAS } from "../components/shared/clasesPestanas";
 import { ETIQUETA_TARJETA } from "../components/shared/clasesTarjeta";
 
 // Detalle de un contrato o curso: datos en 2 columnas.
@@ -35,6 +34,7 @@ function Rrhh() {
 
   return (
     <AppShell
+      onCambiarSubseccion={r.cambiarTab}
       title="RRHH"
       topbarExtra={
         <button className="btn-primary" onClick={r.openModal} type="button">
@@ -43,28 +43,6 @@ function Rrhh() {
         </button>
       }
     >
-      <div className={PESTANAS} role="tablist" aria-label="Módulo de RRHH">
-        <button
-          id="tab-contratos"
-          role="tab"
-          aria-selected={r.tab === "contratos"}
-          aria-controls="panel-rrhh"
-          className={`${PESTANA} ${r.tab === "contratos" ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-          onClick={() => r.cambiarTab("contratos")}
-        >
-          Contratos
-        </button>
-        <button
-          id="tab-cursos"
-          role="tab"
-          aria-selected={r.tab === "cursos"}
-          aria-controls="panel-rrhh"
-          className={`${PESTANA} ${r.tab === "cursos" ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-          onClick={() => r.cambiarTab("cursos")}
-        >
-          Cursos / EMO
-        </button>
-      </div>
 
       <BarraFiltros
         busqueda={{
@@ -86,7 +64,7 @@ function Rrhh() {
         ]}
       />
 
-      <div id="panel-rrhh" role="tabpanel" aria-labelledby={r.tab === "contratos" ? "tab-contratos" : "tab-cursos"}>
+      <div id="panel-rrhh">
         {r.tab === "cursos" ? (
           <CursosPorPersona
             cargando={r.cargando}

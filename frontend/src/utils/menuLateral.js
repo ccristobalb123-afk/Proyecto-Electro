@@ -83,3 +83,22 @@ export function enSecciones(items) {
   }
   return secciones.length > 1 ? secciones : [{ texto: null, items }];
 }
+
+/**
+ * Encabezado de la página (AppShell): la subsección actual como título,
+ * su grupo encima (en Personas, su sección: «RRHH» o «Entrega de EPP») y
+ * las subsecciones hermanas de la misma página que el usuario puede ver,
+ * para el selector del título en tablet y celular. null en páginas sin
+ * subsecciones (Dashboard) o fuera del menú.
+ */
+export function encabezadoDe(grupos, pathname, search) {
+  const actual = itemActual(grupos, pathname, search);
+  if (!actual?.param) return null;
+  const grupo = grupos.find((g) => g.items.includes(actual));
+  return {
+    grupo: actual.seccion ?? grupo.texto,
+    titulo: actual.texto,
+    actual,
+    hermanos: grupo.items.filter((i) => i.ruta === actual.ruta),
+  };
+}

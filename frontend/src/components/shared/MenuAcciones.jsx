@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useSalidaAnimada } from "../../hooks/useSalidaAnimada";
+import { IconCheckCircle } from "../icons/Icons";
 
 /* Botón que abre un menú de acciones (patrón «menu button» de WAI-ARIA).
    Lo usan el «+» de Operaciones, el «⋮» de las tarjetas y el botón
@@ -40,13 +41,18 @@ const OPCION_NORMAL = "text-text hover:[background:var(--control-fondo-hover)] f
 const OPCION_PELIGRO = "text-danger-dark hover:[background:var(--danger-tint)] focus-visible:[background:var(--danger-tint)]";
 const OPCION_DESHABILITADA = "cursor-not-allowed text-(--deshabilitado-texto)";
 const DESCRIPCION = "mt-0.5 block text-xs font-normal text-muted";
+// Opción elegida (selector de subsección del encabezado): menuitemradio con
+// aria-checked, en negrita y con la marca al final.
+const OPCION_MARCADA = "font-semibold [&>svg:last-child]:ml-auto [&>svg:last-child]:text-accion";
 const SEPARADOR = "mx-2 my-1 h-px shrink-0 [background:var(--border)]";
 
 /**
  * @param {object} props
- * @param {Array<null|false|{texto:string, onSelect:Function, peligro?:boolean, descripcion?:string, icono?:any, deshabilitado?:boolean, motivo?:string}>} props.opciones
+ * @param {Array<null|false|{texto:string, onSelect:Function, peligro?:boolean, descripcion?:string, icono?:any, deshabilitado?:boolean, motivo?:string, marcada?:boolean}>} props.opciones
  *   Las falsas se omiten (permisos, estado). Las de peligro van al final,
- *   separadas del resto por una línea.
+ *   separadas del resto por una línea. Con `marcada` (true/false) en las
+ *   opciones, el menú es de elección única: role="menuitemradio" y
+ *   aria-checked (el selector de subsección del encabezado).
  * @param {string} [props.etiqueta]  aria-label del botón (si no tiene texto visible)
  * @param {string} [props.titulo]    title del botón
  * @param {string} props.claseBoton
@@ -67,7 +73,7 @@ export default function MenuAcciones({ opciones, etiqueta, titulo, claseBoton, a
   const idMenu = useId();
 
   function opcionesDelMenu() {
-    return Array.from(menuRef.current?.querySelectorAll('[role="menuitem"]') ?? []);
+    return Array.from(menuRef.current?.querySelectorAll('[role="menuitem"], [role="menuitemradio"]') ?? []);
   }
 
   function abrir(cual = "primera") {
@@ -186,9 +192,10 @@ export default function MenuAcciones({ opciones, etiqueta, titulo, claseBoton, a
       <button
         key={opcion.texto}
         type="button"
-        role="menuitem"
+        role={opcion.marcada === undefined ? "menuitem" : "menuitemradio"}
+        aria-checked={opcion.marcada === undefined ? undefined : opcion.marcada}
         tabIndex={-1}
-        className={`${OPCION} ${tono}`}
+        className={`${OPCION} ${tono} ${opcion.marcada ? OPCION_MARCADA : ""}`}
         aria-disabled={opcion.deshabilitado || undefined}
         title={opcion.deshabilitado ? opcion.motivo : undefined}
         onClick={() => elegir(opcion)}
@@ -198,6 +205,7 @@ export default function MenuAcciones({ opciones, etiqueta, titulo, claseBoton, a
           {opcion.texto}
           {opcion.descripcion && <span className={DESCRIPCION}>{opcion.descripcion}</span>}
         </span>
+        {opcion.marcada && <IconCheckCircle aria-hidden="true" />}
       </button>
     );
   }

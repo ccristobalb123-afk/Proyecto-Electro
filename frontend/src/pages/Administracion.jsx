@@ -5,7 +5,6 @@ import { Modal, ModalActions } from "../components/shared/Modal";
 import ModalPasswordGenerada from "../components/administracion/ModalPasswordGenerada";
 import VigenciasInspeccion from "../components/administracion/VigenciasInspeccion";
 import EmpresasPanel from "../components/administracion/EmpresasPanel";
-import { PESTANAS, PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL } from "../components/shared/clasesPestanas";
 import { IconLock, IconMoreVertical, IconPlus, IconTrash } from "../components/icons/Icons";
 import MenuAcciones from "../components/shared/MenuAcciones";
 import * as usuariosService from "../services/usuariosService";
@@ -159,7 +158,6 @@ function Administracion() {
   const [pestana, setPestana] = useState(() => valorPermitido(searchParams.get("tab"), PESTANAS_SUPERADMIN) || "usuarios");
   const verVigencias = esSuperAdmin && pestana === "vigencias";
   const verEmpresas = esSuperAdmin && pestana === "empresas";
-  const verUsuarios = !verVigencias && !verEmpresas;
   useFiltrosEnUrl({ tab: verVigencias || verEmpresas ? pestana : "" });
   // Administración › Empresas: el botón «Nueva empresa» está en la barra
   // superior; `aperturaEmpresa` vuelve a montar el formulario en cada apertura.
@@ -391,6 +389,7 @@ function Administracion() {
 
   return (
     <AppShell
+      onCambiarSubseccion={setPestana}
       title="Administración"
       topbarExtra={
         verVigencias ? null : verEmpresas ? (
@@ -406,47 +405,7 @@ function Administracion() {
         )
       }
     >
-      {esSuperAdmin && (
-        <div className={PESTANAS} role="tablist" aria-label="Usuarios, empresas o vigencias de inspección">
-          <button
-            id="tab-usuarios"
-            role="tab"
-            type="button"
-            aria-selected={verUsuarios}
-            aria-controls="panel-administracion"
-            className={`${PESTANA} ${verUsuarios ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-            onClick={() => setPestana("usuarios")}
-          >
-            Usuarios
-          </button>
-          <button
-            id="tab-empresas"
-            role="tab"
-            type="button"
-            aria-selected={verEmpresas}
-            aria-controls="panel-administracion"
-            className={`${PESTANA} ${verEmpresas ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-            onClick={() => setPestana("empresas")}
-          >
-            Empresas
-          </button>
-          <button
-            id="tab-vigencias"
-            role="tab"
-            type="button"
-            aria-selected={verVigencias}
-            aria-controls="panel-administracion"
-            className={`${PESTANA} ${verVigencias ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-            onClick={() => setPestana("vigencias")}
-          >
-            {/* En celular, «Vigencias»: con las tres pestañas no cabía el
-                nombre completo (el lector de pantalla lo sigue leyendo entero). */}
-            Vigencias<span className="max-md:sr-only"> de inspección</span>
-          </button>
-        </div>
-      )}
-
-      <div id="panel-administracion" role={esSuperAdmin ? "tabpanel" : undefined} aria-labelledby={esSuperAdmin ? (verVigencias ? "tab-vigencias" : verEmpresas ? "tab-empresas" : "tab-usuarios") : undefined}>
+      <div id="panel-administracion">
         {verVigencias ? (
           <VigenciasInspeccion />
         ) : verEmpresas ? (

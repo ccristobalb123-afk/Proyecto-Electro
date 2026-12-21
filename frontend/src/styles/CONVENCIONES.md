@@ -159,7 +159,6 @@ Para migrar o retocar algo que ya existe:
 |---|---|
 | `components/shared/clasesModal.js` | modal compartido y campos de formulario de los modales (`CAMPO`, `FILA`, `ERROR_CAMPO`, `AYUDA`, `AVISO…`, `DROPZONE…`, `OPCION…`, `BOTON_SECUNDARIO`, `RECUADRO…`, visor). `form-field`, `form-row` y `btn-secondary` ya no dan estilo: solo son ganchos |
 | `components/shared/clasesTarjeta.js` | tarjetas de lista: base, encabezado, rótulo de cada dato, pie, grilla, etiqueta de estado y avatar (Administración, Finanzas, RRHH en celular; Equipos usa el rótulo y el estado) |
-| `components/shared/clasesPestanas.js` | pestañas de pantalla (Finanzas, RRHH, Operaciones) |
 | `components/shared/clasesFicha.js` | fichas desplegables por persona o camión (RRHH > Cursos / EMO, Operaciones > Asignaciones) |
 | `components/shared/clasesDocumento.js` | chip de documento («Ver PDF», «Adjuntar», «Subiendo…»): RRHH, `BotonVerArchivo` y documentos del vehículo |
 | `components/shared/clasesCarga.js` | pantalla de carga a pantalla completa (`PANTALLA_CARGANDO`) |
@@ -176,6 +175,13 @@ Para migrar o retocar algo que ya existe:
 | `components/shared/BarraFiltros.jsx` | búsqueda + filtros de un listado (Operaciones, RRHH, Finanzas): en escritorio, una fila; en tablet y celular, «Filtros (n)» abre una hoja inferior y los filtros puestos quedan como chips. Con `hooks/useFiltrosEnUrl.js` los filtros van a la URL (`?estado=disponible`), y `useClaveDeEnlace()` vuelve a montar la página cuando llega un enlace con otros filtros |
 | `components/shared/MenuAcciones.jsx` | botón con menú (`role="menu"`, flechas, Escape, foco de vuelta al botón). En las tarjetas: la acción principal y el estado a la vista; lo demás en «⋮» (`IconMoreVertical`, `claseBoton="icon-btn"`, `etiqueta="Más acciones: …"`). Las destructivas llevan `peligro: true` (van al final, en rojo y separadas) y su manejador **siempre** pide confirmación con `confirmar()` (`ConfirmContext`) |
 | `components/shared/EtiquetaEmpresa.jsx` | etiqueta de empresa (forma de `.co-badge`). El color lo reparte `utils/empresas.js` de la paleta `--empresa-N-*` (`tokens.css`); nunca `co-badge corevex` ni colores por nombre en el componente. Una empresa nueva recibe un color sola; para su nombre visible, se agrega a `EMPRESAS` |
+
+Las páginas con subsecciones (Operaciones, RRHH, Finanzas, Entrega de EPP y
+Administración) no tienen barra de pestañas: se cambia de una a otra desde el
+menú lateral o, en tablet y celular, desde el título de la barra de arriba
+(`components/layout/EncabezadoPagina.jsx`, con `MenuAcciones`). La página
+pasa a `AppShell` su cambio de pestaña en `onCambiarSubseccion`; grupos,
+subsecciones y permisos están en `utils/menuLateral.js`.
 
 La acción de cada pantalla (`topbarExtra`: un `.btn-primary` con el texto en
 `.topbar-accion-texto`, o un `MenuAcciones` con esa clase) pasa sola al botón

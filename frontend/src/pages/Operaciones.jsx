@@ -20,7 +20,6 @@ import ModalDocumentos from "../components/operaciones/ModalDocumentos";
 import ModalTiposEquipo from "../components/operaciones/ModalTiposEquipo";
 import AsignacionesPanel from "../components/operaciones/AsignacionesPanel";
 import "../components/operaciones/EquiposCards.css";
-import { PESTANA, PESTANA_ACTIVA, PESTANA_NORMAL, PESTANAS } from "../components/shared/clasesPestanas";
 import BarraFiltros from "../components/shared/BarraFiltros";
 import { opcionesEmpresa } from "../utils/empresas";
 import { useEmpresas } from "../hooks/useEmpresas";
@@ -40,10 +39,10 @@ function Operaciones() {
   const o = useOperacionesManager();
   const empresas = useEmpresas();
   const [tiposAbierto, setTiposAbierto] = useState(false);
-  const panelLabel = { equipos: "tab-equipos", vehiculos: "tab-vehiculos", asignaciones: "tab-asignaciones" }[o.tab];
 
   return (
     <AppShell
+      onCambiarSubseccion={o.cambiarTab}
       title="Operaciones"
       topbarExtra={
         // En Equipos, el «+» es un menú: «Nuevo equipo» y «Tipos de equipo»
@@ -75,38 +74,6 @@ function Operaciones() {
         )
       }
     >
-      <div className={PESTANAS} role="tablist" aria-label="Equipos, vehículos o asignaciones">
-        <button
-          id="tab-equipos"
-          role="tab"
-          aria-selected={o.tab === "equipos"}
-          aria-controls="panel-operaciones"
-          className={`${PESTANA} ${o.tab === "equipos" ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-          onClick={() => o.cambiarTab("equipos")}
-        >
-          Equipos
-        </button>
-        <button
-          id="tab-vehiculos"
-          role="tab"
-          aria-selected={o.tab === "vehiculos"}
-          aria-controls="panel-operaciones"
-          className={`${PESTANA} ${o.tab === "vehiculos" ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-          onClick={() => o.cambiarTab("vehiculos")}
-        >
-          Vehículos
-        </button>
-        <button
-          id="tab-asignaciones"
-          role="tab"
-          aria-selected={o.tab === "asignaciones"}
-          aria-controls="panel-operaciones"
-          className={`${PESTANA} ${o.tab === "asignaciones" ? PESTANA_ACTIVA : PESTANA_NORMAL}`}
-          onClick={() => o.cambiarTab("asignaciones")}
-        >
-          Asignaciones
-        </button>
-      </div>
 
       <BarraFiltros
         busqueda={{
@@ -140,7 +107,7 @@ function Operaciones() {
         ].filter(Boolean)}
       />
 
-      <div id="panel-operaciones" role="tabpanel" aria-labelledby={panelLabel}>
+      <div id="panel-operaciones">
         {o.tab === "asignaciones" ? (
           <AsignacionesPanel
             cargando={o.cargandoAsignaciones}

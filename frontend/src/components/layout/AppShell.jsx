@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import GlobalSearch from "./GlobalSearch";
 import MenuLateral from "./MenuLateral";
+import EncabezadoPagina from "./EncabezadoPagina";
 import {
   IconMenu,
   IconClose,
@@ -81,7 +82,10 @@ const MAIN = `main min-h-0 flex-1 overflow-y-auto p-7
 // tape la última tarjeta (56px del botón + 16px de margen + 16px de aire).
 const MAIN_CON_FAB = "max-md:[&&]:pb-[calc(88px+env(safe-area-inset-bottom))]";
 
-export function AppShell({ title, topbarExtra, children }) {
+// onCambiarSubseccion: el cambio de pestaña de la página (Operaciones,
+// RRHH, Finanzas, EPP, Administración) para el selector del título en
+// tablet y celular (EncabezadoPagina.jsx).
+export function AppShell({ title, topbarExtra, onCambiarSubseccion, children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuAbierto, setMenuAbierto] = useState(false);
@@ -203,7 +207,7 @@ export function AppShell({ title, topbarExtra, children }) {
             >
               <IconMenu width={20} height={20} />
             </button>
-            <h1 className="m-0 truncate font-display text-[16px] font-semibold">{title}</h1>
+            <EncabezadoPagina titulo={title} onCambiar={onCambiarSubseccion} />
           </div>
           <div className={TOPBAR_ACCION}>
             {hayFab ? <div className={ACCION_ESCRITORIO}>{topbarExtra}</div> : topbarExtra}
