@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { createElement, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import * as equiposService from "../services/equiposService";
 import * as vehiculosService from "../services/vehiculosService";
@@ -10,6 +10,7 @@ import { useAccion } from "./useAccion";
 import { useModal } from "./useModal";
 import { useToast } from "../context/ToastContext";
 import { useConfirm } from "../context/ConfirmContext";
+import ResumenCambioTipo from "../components/operaciones/ResumenCambioTipo";
 import { valoresEquipoVacios, valoresParaEnviar, hoyEnPeru, fotosIniciales, fotosQueFaltan } from "../components/operaciones/camposEquipo";
 import { textoDia, textoMeses, vencimientoEfectivo } from "../utils/vigenciaInspeccion";
 import { empresaPorDefecto, slugsPermitidos } from "../utils/empresas";
@@ -118,7 +119,7 @@ export function useOperacionesManager() {
   const [errorEditarEquipo, setErrorEditarEquipo] = useState("");
 
   const [fVehiculo, setFVehiculo] = useState(formVehiculoVacio());
-  const [fVehiculoEditar, setFVehiculoEditar] = useState({ placa: "", cuadrilla: "", documentos: null });
+  const [fVehiculoEditar, setFVehiculoEditar] = useState({ placa: "", tipoUnidad: "", cuadrilla: "", documentos: null });
   const [erroresDocumentos, setErroresDocumentos] = useState({});
   const [errorEditarVehiculo, setErrorEditarVehiculo] = useState("");
   const [fInspeccion, setFInspeccion] = useState(formInspeccionVacio());
@@ -258,8 +259,11 @@ export function useOperacionesManager() {
 
   // Sube, uno por uno, los archivos elegidos en la sección Documentos y
   // devuelve { clave: { url, nombre } } para mandarlos con el vehículo.
-  async function subirArchivosDocumentos(documentos, { subida, etapa }) {
-    const pendientes = Object.entries(documentos).filter(([, d]) => d.marcado && d.archivo);
+  async function subirArchivosDocumentos(documentos, tipoUnidad, { subida, etapa }) {
+    const pendientes = vehiculosService
+      .documentosMarcados(documentos, tipoUnidad)
+      .map((info) => [info.clave, documentos[info.clave]])
+      .filter(([, d]) => d.archivo);
     const subidos = {};
     for (const [i, [clave, d]] of pendientes.entries()) {
       if (pendientes.length > 1) etapa(`Subiendo archivo ${i + 1} de ${pendientes.length}…`);
@@ -288,11 +292,11 @@ export function useOperacionesManager() {
     if (!validarFormDocumentos(fVehiculo.documentos, fVehiculo.tipoUnidad, setErrorVehiculo)) return;
     await acciones.ejecutar("modal", async (ctx) => {
       try {
-        const subidos = await subirArchivosDocumentos(fVehiculo.documentos, ctx);
+        const subidos = await subirArchivosDocumentos(fVehiculo.documentos, fVehiculo.tipoUnidad, ctx);
         ctx.etapa("Registrando…");
         const nuevo = await vehiculosService.crearVehiculo({
           ...fVehiculo,
-          documentos: vehiculosService.documentosParaEnviar(fVehiculo.documentos, subidos),
+          documentos: vehiculosService.documentosParaEnviar(fVehiculo.documentos, fVehiculo.tipoUnidad, subidos),
         });
         setVehiculos((prev) => [nuevo, ...prev]);
         modalNuevo.cerrar();
@@ -610,7 +614,7 @@ export function useOperacionesManager() {
 
 
   function abrirEditarVehiculo(v) {
-    setFVehiculoEditar({ placa: v.placa, cuadrilla: v.cuadrilla || "", documentos: vehiculosService.documentosFormDesde(v) });
+    setFVehiculoEditar({ placa: v.placa, tipoUnidad: v.tipoUnidad, cuadrilla: v.cuadrilla || "", documentos: vehiculosService.documentosFormDesde(v) });
     setErrorEditarVehiculo("");
     setErroresDocumentos({});
     modalEditarVehiculo.abrir(v);
@@ -619,16 +623,32 @@ export function useOperacionesManager() {
   async function handleGuardarEdicionVehiculo(e) {
     e.preventDefault();
     setErrorEditarVehiculo("");
-    if (!validarFormDocumentos(fVehiculoEditar.documentos, modalEditarVehiculo.dato.tipoUnidad, setErrorEditarVehiculo)) return;
+    const { tipoUnidad, documentos } = fVehiculoEditar;
+    const { id, placa, tipoUnidad: tipoUnidadAnterior } = modalEditarVehiculo.dato;
+    if (!validarFormDocumentos(documentos, tipoUnidad, setErrorEditarVehiculo)) return;
+    if (tipoUnidad !== tipoUnidadAnterior) {
+      const ok = await confirmar({
+        titulo: `¿Cambiar ${placa} de ${tipoUnidadAnterior} a ${tipoUnidad}?`,
+        mensaje: createElement(ResumenCambioTipo, { documentos, tipoNuevo: tipoUnidad }),
+        textoConfirmar: "Cambiar tipo",
+      });
+      if (!ok) return;
+    }
     await acciones.ejecutar("modal", async (ctx) => {
       try {
-        const subidos = await subirArchivosDocumentos(fVehiculoEditar.documentos, ctx);
+        const subidos = await subirArchivosDocumentos(documentos, tipoUnidad, ctx);
         ctx.etapa("Guardando…");
-        const actualizado = await vehiculosService.actualizarVehiculo(modalEditarVehiculo.dato.id, {
+        const actualizado = await vehiculosService.actualizarVehiculo(id, {
           ...fVehiculoEditar,
-          documentos: vehiculosService.documentosParaEnviar(fVehiculoEditar.documentos, subidos),
+          tipoUnidadAnterior,
+          documentos: vehiculosService.documentosParaEnviar(documentos, tipoUnidad, subidos),
         });
-        setVehiculos((prev) => prev.map((v) => (v.id === actualizado.id ? actualizado : v)));
+        // Con el filtro por tipo puesto, el que cambió de tipo sale de la lista.
+        setVehiculos((prev) =>
+          prev
+            .map((v) => (v.id === actualizado.id ? actualizado : v))
+            .filter((v) => v.id !== actualizado.id || !filtroTipoUnidad || v.tipoUnidad === filtroTipoUnidad)
+        );
         modalEditarVehiculo.cerrar();
         mostrarToast("Vehículo actualizado", { tipo: "success" });
       } catch (err) {

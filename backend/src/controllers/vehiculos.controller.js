@@ -13,7 +13,7 @@ export const postVehiculo = asyncHandler(async (req, res) => {
 
 export const patchVehiculo = asyncHandler(async (req, res) => {
   const vehiculoId = Number(req.params.id);
-  const actualizado = await vehiculosService.actualizarVehiculo(vehiculoId, req.body, req.empresasPermitidas, req.usuario.id);
+  const actualizado = await vehiculosService.actualizarVehiculo(vehiculoId, req.body, req.empresasPermitidas, req.usuario);
   res.json(actualizado);
 });
 

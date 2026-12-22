@@ -3,7 +3,8 @@ import { formatearFecha } from "../lib/estadoVencimiento.js";
 import { ApiError, validacionFallida, sinPermiso, conflicto } from "../lib/errors.js";
 import { verificarAccesoEmpresa } from "../lib/autorizacionEmpresa.js";
 import { borrarArchivoSiHuerfano } from "../lib/archivos.js";
-import { CLAVES_DOCUMENTO, infoDocumento, nombreDocumento, estadoDocumento } from "../lib/documentosVehiculo.js";
+import { registrarEventoAuditoria } from "../lib/seguridad.js";
+import { CLAVES_DOCUMENTO, correspondeAlTipo, infoDocumento, nombreDocumento, estadoDocumento } from "../lib/documentosVehiculo.js";
 
 const TIPO_A_ENUM = { Camioneta: "CAMIONETA", "Camión": "CAMION", Minivan: "MINIVAN", "Grúa": "GRUA", Auto: "AUTO" };
 export const ENUM_A_TIPO = { CAMIONETA: "Camioneta", CAMION: "Camión", MINIVAN: "Minivan", GRUA: "Grúa", AUTO: "Auto" };
@@ -36,6 +37,7 @@ const ordenCatalogo = (doc) => CLAVES_DOCUMENTO.indexOf(doc.tipoDocumento);
 
 function serializar(vehiculo) {
   const delCatalogo = vehiculo.documentos.filter((d) => d.tipoDocumento).sort((a, b) => ordenCatalogo(a) - ordenCatalogo(b));
+  const corresponde = (d) => correspondeAlTipo(d.tipoDocumento, vehiculo.tipoUnidad);
   const anteriores = vehiculo.documentos.filter((d) => !d.tipoDocumento).sort((a, b) => a.id - b.id);
   return {
     id: vehiculo.id,
@@ -45,18 +47,20 @@ function serializar(vehiculo) {
     empresaUso: vehiculo.empresaUso.slug,
     cuadrilla: vehiculo.cuadrilla,
     // Solo los documentos que se marcaron como aplicables.
-    documentos: delCatalogo.map(serializarDocumento),
+    documentos: delCatalogo.filter(corresponde).map(serializarDocumento),
+    // Los que tenía con otro tipo de unidad y no corresponden al actual
+    // (ej. el Brazo Hidráulico si dejó de ser grúa): se conservan aparte.
+    documentosOtroTipo: delCatalogo.filter((d) => !corresponde(d)).map(serializarDocumento),
     // Del sistema anterior sin equivalente en el catálogo (ej. "Permiso
     // de operación"): se muestran aparte, con su archivo si lo tienen.
     documentosAnteriores: anteriores.map(serializarDocumento),
   };
 }
 
-// El Brazo Hidráulico es de grúas: solo se puede AGREGAR a una grúa.
-// Si una fila ya existía (datos del sistema anterior), se deja editar.
-function validarDocumentosParaUnidad(tipoUnidadEnum, documentos, clavesExistentes = new Set()) {
+// El Brazo Hidráulico es de grúas: solo se agrega o modifica en una grúa.
+function validarDocumentosParaUnidad(tipoUnidadEnum, documentos) {
   for (const d of documentos) {
-    if (infoDocumento(d.tipo)?.soloGrua && tipoUnidadEnum !== "GRUA" && !clavesExistentes.has(d.tipo)) {
+    if (!correspondeAlTipo(d.tipo, tipoUnidadEnum)) {
       throw validacionFallida(`El documento "${infoDocumento(d.tipo).nombre}" solo aplica a grúas.`);
     }
   }
@@ -147,11 +151,16 @@ export async function crearVehiculo({ placa, tipoUnidad, empresa, cuadrilla, doc
 // DocumentoVehiculo), no por posición en el array — la posición puede
 // cambiar de orden, el id nunca.
 export async function actualizarDocumento(vehiculoId, documentoId, datos, empresasPermitidas) {
-  await buscarVehiculo(vehiculoId, empresasPermitidas);
+  const { tipoUnidad } = await buscarVehiculo(vehiculoId, empresasPermitidas);
 
   const documento = await db.documentoVehiculo.findUnique({ where: { id: documentoId } });
   if (!documento || documento.vehiculoId !== vehiculoId) {
     throw new ApiError(404, "NO_ENCONTRADO", "Ese documento no existe para este vehículo.");
+  }
+
+  // Los de otro tipo de unidad se conservan solo para consulta.
+  if (documento.tipoDocumento && !correspondeAlTipo(documento.tipoDocumento, tipoUnidad)) {
+    throw validacionFallida(`El documento "${nombreDocumento(documento)}" no corresponde al tipo actual del vehículo (${ENUM_A_TIPO[tipoUnidad]}): solo se puede ver.`);
   }
 
   // Lo que no llega se conserva; la coherencia de fechas se revisa con
@@ -180,12 +189,16 @@ export async function actualizarDocumento(vehiculoId, documentoId, datos, empres
   return serializar(vehiculo);
 }
 
-// Se editan placa, cuadrilla y qué documentos aplican. El tipo de
-// unidad no (una grúa puede tener Brazo Hidráulico y otro tipo no), y
-// la empresa tampoco, por la misma razón que en Equipos (es una
-// decisión de negocio, no una corrección de datos).
-export async function actualizarVehiculo(vehiculoId, { placa, cuadrilla, documentos }, empresasPermitidas, usuarioId) {
-  const vehiculo = await buscarVehiculo(vehiculoId, empresasPermitidas);
+// Se editan placa, tipo de unidad, cuadrilla y qué documentos aplican.
+// La empresa no, por la misma razón que en Equipos (es una decisión de
+// negocio, no una corrección de datos).
+//
+// Cambiar el tipo NUNCA borra documentos: los que no corresponden al
+// nuevo se conservan con su archivo (ver correspondeAlTipo) aunque no
+// vengan en la lista, y los que vuelven a corresponder tampoco se quitan
+// en ese mismo guardado (solo en una edición posterior, a propósito).
+export async function actualizarVehiculo(vehiculoId, { placa, tipoUnidad, tipoUnidadAnterior, cuadrilla, documentos }, empresasPermitidas, usuario) {
+  await buscarVehiculo(vehiculoId, empresasPermitidas);
 
   const placaLimpia = placa.trim().toUpperCase();
   const otroConEsaPlaca = await db.vehiculo.findUnique({ where: { placa: placaLimpia } });
@@ -193,19 +206,30 @@ export async function actualizarVehiculo(vehiculoId, { placa, cuadrilla, documen
     throw new ApiError(409, "PLACA_DUPLICADA", "Esa placa ya la usa otro vehículo.");
   }
 
-  const actuales = vehiculo.documentos.filter((d) => d.tipoDocumento);
-  const porClave = new Map(actuales.map((d) => [d.tipoDocumento, d]));
-  if (documentos) validarDocumentosParaUnidad(vehiculo.tipoUnidad, documentos, new Set(porClave.keys()));
-
   const archivosLiberados = [];
   const cambios = [];
-  const actualizado = await db.$transaction(async (tx) => {
+  const { actualizado, tipoPrevio, tipoNuevo } = await db.$transaction(async (tx) => {
+    // Con la fila bloqueada: dos ediciones a la vez no se mezclan (el tipo
+    // decide qué documentos se pueden quitar).
+    await tx.$queryRaw`SELECT id FROM vehiculos WHERE id = ${vehiculoId} FOR UPDATE`;
+    const vehiculo = await tx.vehiculo.findUnique({ where: { id: vehiculoId }, include: INCLUDE });
+    if (!vehiculo) throw new ApiError(404, "NO_ENCONTRADO", "El vehículo no existe.");
+    const tipoPrevio = vehiculo.tipoUnidad;
+    if (tipoUnidadAnterior && TIPO_A_ENUM[tipoUnidadAnterior] !== tipoPrevio) {
+      throw conflicto(`Otra persona cambió el tipo de este vehículo a ${ENUM_A_TIPO[tipoPrevio]} mientras lo editabas. Recarga la página y vuelve a editarlo.`, "TIPO_UNIDAD_CAMBIADO");
+    }
+    const tipoNuevo = tipoUnidad ? TIPO_A_ENUM[tipoUnidad] : tipoPrevio;
+
     if (documentos) {
+      validarDocumentosParaUnidad(tipoNuevo, documentos);
       // `documentos` es la lista completa de los que aplican: los del
       // catálogo que ya no vienen se desmarcaron. Los del sistema
-      // anterior no se tocan desde acá.
+      // anterior y los de otro tipo no se tocan desde acá.
+      const actuales = vehiculo.documentos.filter((d) => d.tipoDocumento);
+      const porClave = new Map(actuales.map((d) => [d.tipoDocumento, d]));
       const claves = new Set(documentos.map((d) => d.tipo));
-      for (const quitado of actuales.filter((d) => !claves.has(d.tipoDocumento))) {
+      const sePuedeQuitar = (d) => correspondeAlTipo(d.tipoDocumento, tipoPrevio) && correspondeAlTipo(d.tipoDocumento, tipoNuevo);
+      for (const quitado of actuales.filter((d) => !claves.has(d.tipoDocumento) && sePuedeQuitar(d))) {
         await tx.documentoVehiculo.delete({ where: { id: quitado.id } });
         if (quitado.archivoUrl) archivosLiberados.push(quitado.archivoUrl);
         cambios.push(`−${nombreDocumento(quitado)}`);
@@ -225,14 +249,34 @@ export async function actualizarVehiculo(vehiculoId, { placa, cuadrilla, documen
     }
     const v = await tx.vehiculo.update({
       where: { id: vehiculoId },
-      data: { placa: placaLimpia, cuadrilla: cuadrilla || null },
+      data: { placa: placaLimpia, tipoUnidad: tipoNuevo, cuadrilla: cuadrilla || null },
       include: INCLUDE,
     });
-    await tx.historialVehiculo.create({
-      data: { vehiculoId, usuarioId, titulo: cambios.length ? `Datos actualizados (documentos: ${cambios.join(", ")})` : "Datos actualizados" },
-    });
-    return v;
+    // El cambio de tipo va en su propia línea de la hoja de vida.
+    if (tipoNuevo !== tipoPrevio) {
+      await tx.historialVehiculo.create({
+        data: { vehiculoId, usuarioId: usuario.id, titulo: `Tipo de unidad cambiado: ${ENUM_A_TIPO[tipoPrevio]} → ${ENUM_A_TIPO[tipoNuevo]}` },
+      });
+    }
+    const otrosDatos = placaLimpia !== vehiculo.placa || (cuadrilla || null) !== vehiculo.cuadrilla;
+    if (tipoNuevo === tipoPrevio || cambios.length || otrosDatos) {
+      await tx.historialVehiculo.create({
+        data: { vehiculoId, usuarioId: usuario.id, titulo: cambios.length ? `Datos actualizados (documentos: ${cambios.join(", ")})` : "Datos actualizados" },
+      });
+    }
+    return { actualizado: v, tipoPrevio, tipoNuevo };
   });
+
+  if (tipoNuevo !== tipoPrevio) {
+    registrarEventoAuditoria({
+      evento: "vehiculo_tipo_cambiado",
+      usuarioId: usuario.id,
+      usuario: usuario.usuario,
+      vehiculo: { id: vehiculoId, placa: actualizado.placa },
+      anterior: ENUM_A_TIPO[tipoPrevio],
+      nuevo: ENUM_A_TIPO[tipoNuevo],
+    });
+  }
 
   // Fuera de la transacción: el archivo se borra solo si ya quedó libre.
   for (const url of archivosLiberados) await borrarArchivoSiHuerfano(url);

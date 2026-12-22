@@ -38,7 +38,7 @@ export function ConfirmProvider({ children }) {
    *
    * @param {string|Object} mensajeUOpciones - Texto, u objeto con las opciones:
    * @param {string} [opciones.titulo] - Ej. "¿Eliminar a Juan Pérez?"
-   * @param {string} opciones.mensaje - Qué se pierde y si se puede deshacer.
+   * @param {import("react").ReactNode} opciones.mensaje - Texto (o JSX, ej. una lista). Qué se pierde y si se puede deshacer.
    * @param {'normal'|'peligro'} [opciones.tipo='normal']
    * @param {string} [opciones.textoConfirmar='Confirmar'] - Ej. "Eliminar usuario".
    * @param {string} [opciones.textoCargando] - Ej. "Eliminando…".

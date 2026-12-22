@@ -148,9 +148,11 @@ export const registrarInspeccionSchema = z.object({
 });
 
 // ---- Vehículos ----
+const tipoUnidadSchema = z.enum(["Camioneta", "Camión", "Minivan", "Grúa", "Auto"], { errorMap: () => ({ message: "Tipo de unidad inválido." }) });
+
 export const listarVehiculosQuerySchema = z.object({
   empresa: empresaSchema.optional(),
-  tipoUnidad: z.enum(["Camioneta", "Camión", "Minivan", "Grúa", "Auto"]).optional(),
+  tipoUnidad: tipoUnidadSchema.optional(),
   q: z.string().trim().optional(),
 });
 
@@ -205,19 +207,23 @@ const listaDocumentosSchema = z.array(documentoVehiculoSchema).superRefine((docs
 
 export const crearVehiculoSchema = z.object({
   placa: z.string().trim().min(1, "Ingresa la placa."),
-  tipoUnidad: z.enum(["Camioneta", "Camión", "Minivan", "Grúa", "Auto"]),
+  tipoUnidad: tipoUnidadSchema,
   empresa: empresaSchema,
   cuadrilla: z.string().trim().optional(),
   documentos: listaDocumentosSchema.default([]),
 });
 
-// Sin tipoUnidad ni empresa a propósito — ver el comentario en
-// actualizarVehiculo (vehiculos.service.js) sobre por qué esos 2 no se
-// editan una vez creado el vehículo. `documentos` es la lista COMPLETA
-// de los que aplican: los del catálogo que no vengan se quitan. Si no
-// se manda, los documentos no se tocan.
+// Sin empresa a propósito — ver el comentario en actualizarVehiculo
+// (vehiculos.service.js). `documentos` es la lista COMPLETA de los que
+// aplican al tipo de unidad: los que no vengan se quitan, salvo los de
+// otro tipo, que nunca se borran. Si no se manda, no se tocan.
+// `tipoUnidad`: si no llega, el tipo no cambia. `tipoUnidadAnterior`: el
+// que tenía el vehículo al abrir el formulario, para no guardar encima
+// del cambio de tipo de otra persona.
 export const actualizarVehiculoSchema = z.object({
   placa: z.string().trim().min(1, "Ingresa la placa."),
+  tipoUnidad: tipoUnidadSchema.optional(),
+  tipoUnidadAnterior: tipoUnidadSchema.optional(),
   cuadrilla: z.string().trim().optional(),
   documentos: listaDocumentosSchema.optional(),
 });

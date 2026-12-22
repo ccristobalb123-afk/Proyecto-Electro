@@ -57,12 +57,17 @@ export default function CamposDocumentosVehiculo({ documentos, onChange, tipoUni
         return (
           <div className={`${DOC} ${d.marcado ? DOC_MARCADO : DOC_NORMAL}`} key={info.clave}>
             <label className={DOC_CASILLA}>
-              <input className="h-[18px] w-[18px] shrink-0 accent-accion" type="checkbox" checked={d.marcado} onChange={(e) => alternar(info, e.target.checked)} />
+              <input className="h-[18px] w-[18px] shrink-0 accent-accion" type="checkbox" checked={d.marcado} disabled={d.otroTipo} aria-describedby={d.otroTipo ? `${id}-conservado` : undefined} onChange={(e) => alternar(info, e.target.checked)} />
               <span>{info.nombre}</span>
             </label>
 
             {d.marcado && (
               <div className="border-t border-t-border px-3 pt-3 pb-1">
+                {d.otroTipo && (
+                  <p id={`${id}-conservado`} className={AYUDA}>
+                    Se conservó de cuando el vehículo era de este tipo y vuelve a contar. Para quitarlo, guarda primero el cambio de tipo.
+                  </p>
+                )}
                 <div className={FILA}>
                   <div className={CAMPO}>
                     <label htmlFor={`${id}-emision`}>Inspección o emisión</label>

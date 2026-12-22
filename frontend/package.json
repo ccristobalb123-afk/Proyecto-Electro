@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint --ignore-pattern 'dist-prueba/**'",
-    "test": "node --test src/utils/menuLateral.test.js",
+    "test": "node --test src/utils/menuLateral.test.js src/utils/documentosVehiculo.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -1,15 +1,14 @@
 import { BotonCarga } from "../shared/Carga";
 import { Modal, ModalActions, CompanyChoice } from "../shared/Modal";
-import { TIPOS_UNIDAD } from "../../services/vehiculosService";
+import { TIPOS_UNIDAD, documentosAlCambiarTipo } from "../../services/vehiculosService";
 import CamposDocumentosVehiculo from "./CamposDocumentosVehiculo";
 import { CAMPO, ERROR_CAMPO, FILA } from "../shared/clasesModal";
 
 export default function ModalNuevoVehiculo({ open, onClose, fVehiculo, setFVehiculo, onSubmit, error, erroresDocumentos, guardando, textoGuardando }) {
   function cambiarTipoUnidad(tipoUnidad) {
-    // El Brazo Hidráulico es solo de grúas: si deja de ser grúa, se desmarca.
-    const documentos =
-      tipoUnidad === "Grúa" ? fVehiculo.documentos : { ...fVehiculo.documentos, BRAZO_HIDRAULICO: { ...fVehiculo.documentos.BRAZO_HIDRAULICO, marcado: false } };
-    setFVehiculo({ ...fVehiculo, tipoUnidad, documentos });
+    // El Brazo Hidráulico es solo de grúas: se marca al elegir Grúa (se
+    // puede desmarcar) y se desmarca al elegir otro tipo.
+    setFVehiculo({ ...fVehiculo, tipoUnidad, documentos: documentosAlCambiarTipo(fVehiculo.documentos, tipoUnidad) });
   }
 
   return (

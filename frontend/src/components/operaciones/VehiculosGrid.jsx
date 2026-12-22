@@ -42,6 +42,29 @@ const VACIO = "mx-0 mt-3 mb-0 text-sm text-muted";
 const ANTERIORES = "mt-2 border-t border-t-border pt-2";
 const ANTERIORES_TITULO = "block text-xs font-semibold uppercase tracking-[0.05em] text-muted-2";
 
+// Los que se conservan sin contar (de otro tipo de unidad o del sistema
+// anterior): nombre, con su archivo si lo tienen, y vencimiento sin semáforo.
+function DocumentosAparte({ titulo, documentos = [] }) {
+  if (documentos.length === 0) return null;
+  return (
+    <div className={ANTERIORES}>
+      <span className={ANTERIORES_TITULO}>{titulo}</span>
+      {documentos.map((d) => (
+        <div className={DOCUMENTO_ANTERIOR} key={d.id}>
+          {d.archivo ? (
+            <BotonVerArchivo className={NOMBRE_ENLACE} url={d.archivoUrl} nombre={d.archivoNombre} icono={false}>
+              {d.nombre}
+            </BotonVerArchivo>
+          ) : (
+            <span className={NOMBRE}>{d.nombre}</span>
+          )}
+          <span className={VENCE}>{d.fechaVencimiento ? `Vence ${fechaCorta(d.fechaVencimiento)}` : "Sin datos"}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function VehiculosGrid({
   cargando,
   error,
@@ -128,23 +151,8 @@ export default function VehiculosGrid({
               </div>
             ))}
 
-            {v.documentosAnteriores.length > 0 && (
-              <div className={ANTERIORES}>
-                <span className={ANTERIORES_TITULO}>Documentos del sistema anterior</span>
-                {v.documentosAnteriores.map((d) => (
-                  <div className={DOCUMENTO_ANTERIOR} key={d.id}>
-                    {d.archivo ? (
-                      <BotonVerArchivo className={NOMBRE_ENLACE} url={d.archivoUrl} nombre={d.archivoNombre} icono={false}>
-                        {d.nombre}
-                      </BotonVerArchivo>
-                    ) : (
-                      <span className={NOMBRE}>{d.nombre}</span>
-                    )}
-                    <span className={VENCE}>{d.fechaVencimiento ? `Vence ${fechaCorta(d.fechaVencimiento)}` : "Sin datos"}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+            <DocumentosAparte titulo="Documentos de otro tipo" documentos={v.documentosOtroTipo} />
+            <DocumentosAparte titulo="Documentos del sistema anterior" documentos={v.documentosAnteriores} />
           </div>
         </div>
       ))}

@@ -2,7 +2,7 @@ import { diasHasta } from "./estadoVencimiento.js";
 
 // Catálogo fijo de documentos de vehículo — única fuente de verdad del
 // backend (nombres, orden, cuáles pueden no vencer y cuáles son solo
-// para grúas). El frontend tiene su espejo en vehiculosService.js.
+// para grúas). El frontend tiene su espejo en utils/documentosVehiculo.js.
 //
 // `vence: false`: la Tarjeta de Propiedad no tiene vencimiento, y el
 // permiso de Lunas Polarizadas en la práctica tampoco (sigue vigente
@@ -35,6 +35,18 @@ const POR_CLAVE = Object.fromEntries(CATALOGO_DOCUMENTOS.map((d) => [d.clave, d]
 
 export function infoDocumento(clave) {
   return POR_CLAVE[clave] || null;
+}
+
+/**
+ * ¿Este documento del catálogo corresponde a este tipo de unidad (enum
+ * TipoUnidad)? Regla ÚNICA: la usan la ficha, las alertas y el guardado.
+ * Si el vehículo cambia de tipo, los que dejan de corresponder se
+ * conservan con su archivo («Documentos de otro tipo»), sin avisar, y
+ * vuelven a contar si se vuelve al tipo anterior.
+ */
+export function correspondeAlTipo(clave, tipoUnidad) {
+  const info = POR_CLAVE[clave];
+  return !!info && (!info.soloGrua || tipoUnidad === "GRUA");
 }
 
 // Nombre visible: el del catálogo, o el texto original si es un

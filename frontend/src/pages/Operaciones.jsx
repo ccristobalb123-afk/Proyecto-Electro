@@ -198,7 +198,7 @@ function Operaciones() {
         onSubmit={o.handleGuardarEdicionVehiculo}
         error={o.errorEditarVehiculo}
         erroresDocumentos={o.erroresDocumentos}
-        tipoUnidad={o.modalEditarVehiculo.dato?.tipoUnidad}
+        tipoOriginal={o.modalEditarVehiculo.dato?.tipoUnidad}
         guardando={o.guardando}
         textoGuardando={o.textoGuardando("Guardando…")}
       />

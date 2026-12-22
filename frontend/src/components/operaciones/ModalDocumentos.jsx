@@ -10,6 +10,7 @@ import { AYUDA, MENSAJE_VACIO } from "../shared/clasesModal";
 // Una fila por documento, con línea debajo salvo la última.
 const FILA = "flex items-center gap-3 border-b border-b-border py-[11px] last:[border-bottom:none]";
 const ICONO = "flex size-8 flex-none items-center justify-center rounded bg-paper";
+const SUBTITULO = "mx-0 mt-5 mb-1 text-md font-semibold";
 const PRINCIPAL = "min-w-0 flex-1";
 const TITULO = "text-[13.5px] font-medium";
 // Archivo: nombre (enlace), "Subiendo…" o "Sin archivo adjunto".
@@ -22,7 +23,8 @@ const ARCHIVO_SUBIENDO = `${ARCHIVO} flex items-center gap-1 text-muted tabular-
 const ARCHIVO_PENDIENTE = `${ARCHIVO} text-danger-dark`;
 
 // Una fila: nombre, estado, fechas, y ver / adjuntar / reemplazar archivo.
-function FilaDocumento({ d, subiendo, onSubirArchivo }) {
+// soloVer: sin estado ni botón de adjuntar (documentos de otro tipo).
+function FilaDocumento({ d, subiendo, onSubirArchivo, soloVer = false }) {
   return (
     <div className={FILA}>
       <div className={ICONO}><IconFile className="size-4 text-accion-dark" width={16} height={16} /></div>
@@ -30,10 +32,10 @@ function FilaDocumento({ d, subiendo, onSubirArchivo }) {
         <div className={TITULO}>{d.nombre}</div>
         {!d.legado && (
           <div className="mx-0 my-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted [font-variant-numeric:tabular-nums]">
-            <EstadoDocumento documento={d} />
+            {!soloVer && <EstadoDocumento documento={d} />}
             <span>
               {d.fechaEmision && `Emitido ${fechaCorta(d.fechaEmision)} · `}
-              {d.fechaVencimiento ? `Vence ${fechaCorta(d.fechaVencimiento)} · aviso ${d.diasAnticipacion} días antes` : d.estado === "novence" ? "Sin vencimiento" : "Falta el vencimiento"}
+              {d.fechaVencimiento ? `Vence ${fechaCorta(d.fechaVencimiento)}${soloVer ? "" : ` · aviso ${d.diasAnticipacion} días antes`}` : d.estado === "novence" ? "Sin vencimiento" : "Falta el vencimiento"}
             </span>
           </div>
         )}
@@ -47,11 +49,11 @@ function FilaDocumento({ d, subiendo, onSubirArchivo }) {
             {d.archivoNombre || "Ver documento"}
           </BotonVerArchivo>
         ) : (
-          <div className={ARCHIVO_PENDIENTE}>Sin archivo adjunto</div>
+          <div className={soloVer ? `${ARCHIVO} text-muted` : ARCHIVO_PENDIENTE}>Sin archivo adjunto</div>
         )}
       </div>
 
-      <label className="icon-btn" title={d.archivo ? "Reemplazar archivo" : "Adjuntar archivo"} aria-label={`${d.archivo ? "Reemplazar" : "Adjuntar"} archivo de ${d.nombre}`}>
+      {!soloVer && <label className="icon-btn" title={d.archivo ? "Reemplazar archivo" : "Adjuntar archivo"} aria-label={`${d.archivo ? "Reemplazar" : "Adjuntar"} archivo de ${d.nombre}`}>
         <IconUpload />
         <input
           type="file"
@@ -63,7 +65,7 @@ function FilaDocumento({ d, subiendo, onSubirArchivo }) {
             if (archivo) onSubirArchivo(d.id, archivo);
           }}
         />
-      </label>
+      </label>}
     </div>
   );
 }
@@ -89,9 +91,19 @@ export default function ModalDocumentos({ open, vehiculo, onClose, onSubirArchiv
         <FilaDocumento key={d.id} d={d} subiendo={estadoDocumento?.(d.id)} onSubirArchivo={onSubirArchivo} />
       ))}
 
+      {vehiculo?.documentosOtroTipo?.length > 0 && (
+        <>
+          <h3 className={SUBTITULO}>Documentos de otro tipo</h3>
+          <p className={AYUDA}>No corresponden a {vehiculo.tipoUnidad}. Se conservan sin alertas, con su archivo si lo tienen; vuelven a contar si el vehículo vuelve a su tipo anterior.</p>
+          {vehiculo.documentosOtroTipo.map((d) => (
+            <FilaDocumento key={d.id} d={d} soloVer />
+          ))}
+        </>
+      )}
+
       {vehiculo?.documentosAnteriores.length > 0 && (
         <>
-          <h3 className="mx-0 mt-5 mb-1 text-md font-semibold">Documentos del sistema anterior</h3>
+          <h3 className={SUBTITULO}>Documentos del sistema anterior</h3>
           <p className={AYUDA}>No tienen equivalente en el catálogo nuevo. Se conservan con su archivo, sin alertas.</p>
           {vehiculo.documentosAnteriores.map((d) => (
             <FilaDocumento key={d.id} d={d} subiendo={estadoDocumento?.(d.id)} onSubirArchivo={onSubirArchivo} />

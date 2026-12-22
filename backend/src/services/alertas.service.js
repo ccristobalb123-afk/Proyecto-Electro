@@ -6,7 +6,7 @@
 // ============================================================
 import { db } from "../lib/db.js";
 import { TIPO_CURSO_A_TEXTO, diasHasta, formatearFecha } from "../lib/estadoVencimiento.js";
-import { infoDocumento, nombreDocumento } from "../lib/documentosVehiculo.js";
+import { correspondeAlTipo, infoDocumento, nombreDocumento } from "../lib/documentosVehiculo.js";
 import { calcularEstadoPago, montoNetoAPagar } from "../lib/estadoPago.js";
 import { modulosDe } from "../lib/roles.js";
 import {
@@ -36,7 +36,8 @@ function desdeFecha() {
  *              (DIAS_AVISO_DESPUES_DE_VENCER) — lo que se envía.
  *   - "lista": por vencer, vence hoy y TODO lo vencido hasta que se
  *              renueve — lo que muestran la campana y el Dashboard.
- * Nunca aparecen: "No vence", documentos del sistema anterior, registros
+ * Nunca aparecen: "No vence", documentos del sistema anterior o que no
+ * corresponden al tipo actual del vehículo (ej. Brazo Hidráulico), registros
  * con estado manual, equipos de baja y facturas pagadas o anuladas.
  */
 export async function recolectarAvisos({ modo = "push" } = {}) {
@@ -89,15 +90,17 @@ export async function recolectarAvisos({ modo = "push" } = {}) {
   }
 
   // Documentos de vehículo: solo los del catálogo con vencimiento. Los
-  // que "No vence" (sin fecha) y los del sistema anterior no avisan.
+  // que "No vence" (sin fecha), los del sistema anterior y los que no
+  // corresponden al tipo actual del vehículo no avisan.
   const documentos = await db.documentoVehiculo.findMany({
     // Sin fecha = "No vence": nunca avisa ni aparece.
     where: { tipoDocumento: { not: null }, fechaVencimiento: { not: null }, ...filtroFecha("fechaVencimiento") },
     include: { vehiculo: { include: { empresaDuena: true, empresaUso: true } } },
   });
   for (const d of documentos) {
-    const { frase, genero, plural } = infoDocumento(d.tipoDocumento).aviso;
     const v = d.vehiculo;
+    if (!correspondeAlTipo(d.tipoDocumento, v.tipoUnidad)) continue;
+    const { frase, genero, plural } = infoDocumento(d.tipoDocumento).aviso;
     agregar(
       crearAviso({
         ...base,

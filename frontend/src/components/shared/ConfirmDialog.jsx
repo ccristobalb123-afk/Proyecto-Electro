@@ -170,6 +170,8 @@ export default function ConfirmDialog({
 
   const tituloVisible = alternativaActiva ? alternativaActiva.titulo || "No se puede completar la acción" : titulo;
   const mensajeVisible = alternativaActiva ? alternativaActiva.mensaje : mensaje;
+  // Un mensaje con listas (JSX) no puede ir dentro de un <p>.
+  const Mensaje = typeof mensajeVisible === "string" ? "p" : "div";
   const textoBoton = alternativaActiva ? alternativaActiva.texto : soloInformativo ? "Entendido" : textoConfirmar;
   const textoBotonCargando = alternativaActiva ? alternativaActiva.textoCargando || "Procesando…" : textoCargando;
   const claseBoton = `${esPeligro && !soloInformativo ? BOTON_PELIGRO : BOTON_PRINCIPAL} ${cargando ? OCUPADO : DESHABILITADO}`;
@@ -201,9 +203,9 @@ export default function ConfirmDialog({
             {tituloVisible}
           </h2>
         )}
-        <p id={mensajeId} className={`${MENSAJE} ${tituloVisible ? "text-muted" : "text-text"}`}>
+        <Mensaje id={mensajeId} className={`${MENSAJE} ${tituloVisible ? "text-muted" : "text-text"}`}>
           {mensajeVisible}
-        </p>
+        </Mensaje>
 
         {palabraConfirmacion && !alternativaActiva && (
           <div className="confirm-palabra mx-0 -mt-2 mb-5">
