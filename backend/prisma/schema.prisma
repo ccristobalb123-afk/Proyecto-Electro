@@ -529,8 +529,8 @@ model Vehiculo {
 // el color (gray/amber/red) del semáforo de vencimiento NO se guardan,
 // se calculan al leer a partir de fechaVencimiento (mismo criterio que
 // calcularEstado en RRHH).
-// Catálogo fijo de documentos de un vehículo. BRAZO_HIDRAULICO solo
-// se puede marcar en grúas (lo valida vehiculos.service.js).
+// Catálogo fijo de documentos de un vehículo. BRAZO_HIDRAULICO y
+// CANASTILLA solo se pueden marcar en grúas (lo valida vehiculos.service.js).
 enum TipoDocumentoVehiculo {
   SOAT
   REVISION_TECNICA
@@ -539,6 +539,7 @@ enum TipoDocumentoVehiculo {
   HABILITACION_VEHICULAR
   LUNAS_POLARIZADAS
   BRAZO_HIDRAULICO
+  CANASTILLA
 }
 
 // Cada fila es un documento que APLICA al vehículo (se marcó al

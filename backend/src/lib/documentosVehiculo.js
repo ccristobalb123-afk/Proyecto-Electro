@@ -9,7 +9,7 @@ import { diasHasta } from "./estadoVencimiento.js";
 // mientras no cambie el titular). En esos dos el vencimiento es
 // OPCIONAL: si no se registra, el estado es "No vence" (sin alerta);
 // si la empresa sí maneja una fecha (ej. una renovación interna), se
-// puede cargar y entonces avisa igual que los demás. En los otros 5,
+// puede cargar y entonces avisa igual que los demás. En los demás,
 // sin fecha el estado es "Sin fecha", para que se note que falta.
 // `aviso`: cómo se nombra en los avisos (lib/mensajesAlerta.js) —
 // artículo, género y número para que el texto concuerde ("El SOAT…
@@ -28,6 +28,7 @@ export const CATALOGO_DOCUMENTOS = [
   },
   { clave: "LUNAS_POLARIZADAS", nombre: "Lunas Polarizadas", vence: false, aviso: { frase: "Las Lunas Polarizadas", genero: "f", plural: true } },
   { clave: "BRAZO_HIDRAULICO", nombre: "Brazo Hidráulico", vence: true, soloGrua: true, aviso: { frase: "El Brazo Hidráulico", genero: "m" } },
+  { clave: "CANASTILLA", nombre: "Canastilla", vence: true, soloGrua: true, aviso: { frase: "La Canastilla", genero: "f" } },
 ];
 
 export const CLAVES_DOCUMENTO = CATALOGO_DOCUMENTOS.map((d) => d.clave);

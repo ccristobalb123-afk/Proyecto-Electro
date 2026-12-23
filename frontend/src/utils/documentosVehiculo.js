@@ -1,8 +1,9 @@
 // ---- Catálogo de documentos (espejo de backend/src/lib/documentosVehiculo.js) ----
 // `vence: false`: Tarjeta de Propiedad y Lunas Polarizadas pueden no
 // tener vencimiento (sin fecha = "No vence", sin alerta).
-// `soloGrua`: el Brazo Hidráulico es solo de grúas; en ellas viene marcado
-// (al registrarla y al cambiar un vehículo a Grúa) y se puede desmarcar.
+// `soloGrua`: el Brazo Hidráulico y la Canastilla son solo de grúas; en
+// ellas vienen marcados (al registrarla y al cambiar un vehículo a Grúa) y
+// se pueden desmarcar.
 export const CATALOGO_DOCUMENTOS = [
   { clave: "SOAT", nombre: "SOAT", vence: true },
   { clave: "REVISION_TECNICA", nombre: "Revisión Técnica", vence: true },
@@ -11,6 +12,7 @@ export const CATALOGO_DOCUMENTOS = [
   { clave: "HABILITACION_VEHICULAR", nombre: "Habilitación Vehicular / Tarjeta de Circulación", vence: true },
   { clave: "LUNAS_POLARIZADAS", nombre: "Lunas Polarizadas", vence: false },
   { clave: "BRAZO_HIDRAULICO", nombre: "Brazo Hidráulico", vence: true, soloGrua: true },
+  { clave: "CANASTILLA", nombre: "Canastilla", vence: true, soloGrua: true },
 ];
 export const DIAS_ANTICIPACION_POR_DEFECTO = 30;
 

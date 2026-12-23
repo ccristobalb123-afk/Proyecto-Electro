@@ -6,8 +6,8 @@ import { CAMPO, ERROR_CAMPO, FILA } from "../shared/clasesModal";
 
 export default function ModalNuevoVehiculo({ open, onClose, fVehiculo, setFVehiculo, onSubmit, error, erroresDocumentos, guardando, textoGuardando }) {
   function cambiarTipoUnidad(tipoUnidad) {
-    // El Brazo Hidráulico es solo de grúas: se marca al elegir Grúa (se
-    // puede desmarcar) y se desmarca al elegir otro tipo.
+    // Brazo Hidráulico y Canastilla son solo de grúas: se marcan al elegir
+    // Grúa (se pueden desmarcar) y se desmarcan al elegir otro tipo.
     setFVehiculo({ ...fVehiculo, tipoUnidad, documentos: documentosAlCambiarTipo(fVehiculo.documentos, tipoUnidad) });
   }
 

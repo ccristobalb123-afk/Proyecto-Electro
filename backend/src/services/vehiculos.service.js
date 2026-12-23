@@ -57,7 +57,7 @@ function serializar(vehiculo) {
   };
 }
 
-// El Brazo Hidráulico es de grúas: solo se agrega o modifica en una grúa.
+// Brazo Hidráulico y Canastilla son de grúas: solo se agregan o modifican en una grúa.
 function validarDocumentosParaUnidad(tipoUnidadEnum, documentos) {
   for (const d of documentos) {
     if (!correspondeAlTipo(d.tipo, tipoUnidadEnum)) {
