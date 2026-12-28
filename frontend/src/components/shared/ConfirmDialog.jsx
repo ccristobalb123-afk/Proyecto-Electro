@@ -146,7 +146,7 @@ export default function ConfirmDialog({
     setCargando(true);
     setError("");
     try {
-      await fn();
+      await fn(escrito);
       onResolver(resultado);
     } catch (err) {
       setCargando(false);

@@ -65,7 +65,8 @@ export async function listarAlertas({ limit } = {}, empresasPermitidas, usuario)
 export async function listarActividadReciente({ limit = 4 } = {}, empresasPermitidas) {
   const [historialEquipos, historialVehiculos] = await Promise.all([
     db.historialEquipo.findMany({
-      where: { equipo: { empresa: { slug: { in: empresasPermitidas } } } },
+      // Sin los equipos de baja, como el resto del Dashboard.
+      where: { equipo: { estado: { not: "DEBAJA" }, empresa: { slug: { in: empresasPermitidas } } } },
       orderBy: { creadoEn: "desc" },
       take: limit,
       include: { equipo: { select: COLUMNAS_SIN_FOTOS }, usuario: true },

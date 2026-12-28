@@ -4,6 +4,7 @@ import { registrarEventoAuditoria } from "../lib/seguridad.js";
 import { CAMPOS_OPCIONALES, camposDelTipo, campoIdentificador, destinoApi, esHeredada, admiteRegistro } from "../lib/tiposEquipo.js";
 import { COLUMNAS_SIN_FOTOS } from "./equipos.service.js";
 import { esVigenciaValida } from "../lib/vigenciaInspeccion.js";
+import { textoEquiposRegistrados } from "../lib/equiposDeBaja.js";
 
 const ORDEN = [{ orden: "asc" }, { id: "asc" }];
 const noExiste = () => new ApiError(404, "NO_ENCONTRADO", "El tipo de equipo no existe.");
@@ -14,6 +15,14 @@ const textoDestino = (destino) => (destino === "CAMION" ? "camiones" : "personas
 const identificador = (e) => e.codigo || e.serial || `Equipo #${e.id}`;
 const destinatarioDe = (e) => (e.vehiculo ? `Camión ${e.vehiculo.placa}` : e.personal ? e.personal.nombre : null);
 
+/** Map categoriaId → cuántos de sus equipos están de baja (sin los tipos que no tienen). */
+async function equiposDeBajaPorTipo(cliente = db) {
+  const filas = await cliente.equipo.groupBy({ by: ["categoriaId"], where: { estado: "DEBAJA" }, _count: { _all: true } });
+  return new Map(filas.map((f) => [f.categoriaId, f._count._all]));
+}
+
+// `equipos` cuenta todos, también los de baja (impiden eliminar el tipo);
+// `deBaja` dice cuántos son, porque en el listado no se ven.
 function serializar(c, conteo) {
   return {
     id: c.id,
@@ -29,7 +38,7 @@ function serializar(c, conteo) {
     // Meses de vigencia de la inspección (null = sin vigencia).
     vigenciaMeses: c.vigenciaMeses ?? null,
     ...(esHeredada(c) ? { antigua: true, camposLibres: c.campos } : {}),
-    ...(conteo ? { equipos: conteo.equipos, asignados: conteo.asignados } : {}),
+    ...(conteo ? { equipos: conteo.equipos, deBaja: conteo.deBaja, asignados: conteo.asignados } : {}),
   };
 }
 
@@ -46,12 +55,13 @@ export async function listarCategorias() {
 
 /** Todos los tipos con cuántos equipos tienen, para la pantalla "Tipos de equipo". */
 export async function listarParaGestion() {
-  const [categorias, asignados] = await Promise.all([
+  const [categorias, asignados, deBajaPor] = await Promise.all([
     db.categoriaEquipo.findMany({ include: { _count: { select: { equipos: true } } }, orderBy: ORDEN }),
     db.equipo.groupBy({ by: ["categoriaId"], where: { OR: [{ vehiculoId: { not: null } }, { personalId: { not: null } }] }, _count: { _all: true } }),
+    equiposDeBajaPorTipo(),
   ]);
   const asignadosPor = new Map(asignados.map((a) => [a.categoriaId, a._count._all]));
-  return categorias.map((c) => serializar(c, { equipos: c._count.equipos, asignados: asignadosPor.get(c.id) || 0 }));
+  return categorias.map((c) => serializar(c, { equipos: c._count.equipos, deBaja: deBajaPor.get(c.id) || 0, asignados: asignadosPor.get(c.id) || 0 }));
 }
 
 // ---- Validación de los datos del formulario ----
@@ -121,7 +131,7 @@ export async function crearTipo(body, usuario) {
     throw errorNombreRepetido(err, nombre);
   }
   registrarEventoAuditoria({ evento: "tipo_equipo_creado", usuarioId: usuario.id, usuario: usuario.usuario, tipoEquipo: datosAuditoria(creado) });
-  return serializar(creado, { equipos: 0, asignados: 0 });
+  return serializar(creado, { equipos: 0, deBaja: 0, asignados: 0 });
 }
 
 // Asignaciones actuales del tipo con su destinatario.
@@ -204,7 +214,7 @@ export async function actualizarTipo(id, body, usuario) {
           const equipos = await tx.equipo.count({ where: { categoriaId: id } });
           if (equipos > 0) {
             throw conflicto(
-              `No se pueden cambiar los datos que se piden: el tipo ya tiene ${equipos} ${equipos === 1 ? "equipo registrado" : "equipos registrados"} con los datos actuales.`,
+              `No se pueden cambiar los datos que se piden: el tipo ya tiene ${textoEquiposRegistrados(equipos, (await equiposDeBajaPorTipo(tx)).get(id) || 0)} con los datos actuales.`,
               "TIPO_CON_EQUIPOS"
             );
           }
@@ -233,11 +243,12 @@ export async function actualizarTipo(id, body, usuario) {
   if (Object.keys(cambios).length) {
     registrarEventoAuditoria({ evento: "tipo_equipo_modificado", usuarioId: usuario.id, usuario: usuario.usuario, tipoEquipo: { id, nombre: resultado.nombre }, cambios });
   }
-  const [equipos, asignados] = await Promise.all([
+  const [equipos, asignados, deBajaPor] = await Promise.all([
     db.equipo.count({ where: { categoriaId: id } }),
     db.equipo.count({ where: { categoriaId: id, OR: [{ vehiculoId: { not: null } }, { personalId: { not: null } }] } }),
+    equiposDeBajaPorTipo(),
   ]);
-  return serializar(resultado, { equipos, asignados });
+  return serializar(resultado, { equipos, deBaja: deBajaPor.get(id) || 0, asignados });
 }
 
 /** Solo SuperAdmin (lo exige la ruta) y solo si el tipo no tiene ningún equipo. */
@@ -250,7 +261,7 @@ export async function eliminarTipo(id, usuario) {
     const equipos = await tx.equipo.count({ where: { categoriaId: id } });
     if (equipos > 0) {
       throw conflicto(
-        `No se puede eliminar "${tipo.nombre}": tiene ${equipos} ${equipos === 1 ? "equipo registrado" : "equipos registrados"} (contando los de baja). Desactívalo para que no se registren equipos nuevos de este tipo.`,
+        `No se puede eliminar "${tipo.nombre}": tiene ${textoEquiposRegistrados(equipos, (await equiposDeBajaPorTipo(tx)).get(id) || 0)}. Desactívalo para que no se registren equipos nuevos de este tipo.`,
         "TIPO_CON_EQUIPOS"
       );
     }
@@ -266,7 +277,10 @@ export async function eliminarTipo(id, usuario) {
 
 /** Todos los tipos con su vigencia y cuántos equipos tienen. */
 export async function listarVigencias() {
-  const categorias = await db.categoriaEquipo.findMany({ include: { _count: { select: { equipos: true } } }, orderBy: ORDEN });
+  const [categorias, deBajaPor] = await Promise.all([
+    db.categoriaEquipo.findMany({ include: { _count: { select: { equipos: true } } }, orderBy: ORDEN }),
+    equiposDeBajaPorTipo(),
+  ]);
   return categorias.map((c) => ({
     id: c.id,
     nombre: c.nombre,
@@ -274,6 +288,7 @@ export async function listarVigencias() {
     ...(esHeredada(c) ? { antigua: true } : {}),
     vigenciaMeses: c.vigenciaMeses ?? null,
     equipos: c._count.equipos,
+    deBaja: deBajaPor.get(c.id) || 0,
   }));
 }
 

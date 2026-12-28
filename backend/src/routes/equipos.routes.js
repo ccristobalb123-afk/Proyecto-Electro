@@ -1,6 +1,6 @@
 import { Router } from "express";
 import * as equiposController from "../controllers/equipos.controller.js";
-import { requireAuth, requireModulo } from "../middleware/auth.middleware.js";
+import { requireAuth, requireModulo, requireSuperAdmin } from "../middleware/auth.middleware.js";
 import { validar, validarQuery } from "../middleware/validar.js";
 import {
   listarEquiposQuerySchema,
@@ -9,6 +9,7 @@ import {
   actualizarFotosSchema,
   patchEstadoEquipoSchema,
   darDeBajaSchema,
+  eliminarEquipoSchema,
   registrarInspeccionSchema,
 } from "../validators/operaciones.validators.js";
 
@@ -21,7 +22,10 @@ router.get("/", validarQuery(listarEquiposQuerySchema), equiposController.getEqu
 router.get("/asignaciones-actuales", equiposController.getAsignacionesActuales);
 router.post("/", validar(crearEquipoSchema), equiposController.postEquipo);
 router.patch("/:id", validar(actualizarEquipoSchema), equiposController.patchEquipo);
-router.delete("/:id", equiposController.deleteEquipo);
+// Eliminar definitivamente: solo SuperAdmin y solo equipos de baja (lo
+// comprueba el servicio). El cuerpo trae el código o serial escrito.
+router.get("/:id/resumen-eliminacion", requireSuperAdmin, equiposController.getResumenEliminacion);
+router.delete("/:id", requireSuperAdmin, validar(eliminarEquipoSchema), equiposController.deleteEquipo);
 router.patch("/:id/fotos", validar(actualizarFotosSchema), equiposController.patchFotos);
 router.patch("/:id/estado", validar(patchEstadoEquipoSchema), equiposController.patchEstado);
 router.post("/:id/devolver", equiposController.postDevolver);

@@ -38,6 +38,8 @@ export default function EquiposGrid({
   equiposPorCategoria,
   tipos = [],
   hayFiltrosActivos,
+  viendoDeBaja,
+  puedeEliminar,
   onNuevo,
   onInspeccionar,
   onDevolver,
@@ -61,7 +63,7 @@ export default function EquiposGrid({
       {equiposPorCategoria.length === 0 && (
         <EstadoVacio
           titulo={hayFiltrosActivos ? "No hay equipos que coincidan con el filtro" : "No hay equipos registrados todavía"}
-          descripcion={hayFiltrosActivos ? "Prueba ajustando los filtros." : undefined}
+          descripcion={!hayFiltrosActivos ? undefined : viendoDeBaja ? "Prueba ajustando los filtros." : "Prueba ajustando los filtros. Los equipos de baja solo se ven con el filtro de estado «De baja»."}
           accionLabel={hayFiltrosActivos ? undefined : "Nuevo equipo"}
           onAccion={onNuevo}
         />
@@ -212,8 +214,8 @@ export default function EquiposGrid({
                         actualiza el equipo (evita un segundo cambio a la vez). */}
                     <fieldset className="contents" disabled={equipoOcupado?.(eq.id)}>
                     {/* Visibles: la acción principal y el estado (abajo). Lo
-                        demás, en «⋮»; «Eliminar» al final, en rojo, con
-                        confirmación. «Dar de baja» pide el motivo en su modal. */}
+                        demás, en «⋮»; «Eliminar definitivamente» al final, en
+                        rojo, solo para el SuperAdmin y en equipos de baja. «Dar de baja» pide el motivo en su modal. */}
                     <div className={C.ACCIONES}>
                       <button className="btn-outline-sm" type="button" onClick={() => onInspeccionar(eq)}>
                         Actualizar inspección
@@ -229,7 +231,7 @@ export default function EquiposGrid({
                           { texto: "Ver hoja de vida", icono: IconEye, onSelect: () => onVerHistorial(eq) },
                           { texto: "Editar", onSelect: () => onEditar(eq) },
                           { texto: "Dar de baja", onSelect: () => onDarBaja(eq) },
-                          { texto: "Eliminar", icono: IconTrash, peligro: true, onSelect: () => onEliminar(eq) },
+                          puedeEliminar && eq.estado === "debaja" && { texto: "Eliminar definitivamente", icono: IconTrash, peligro: true, onSelect: () => onEliminar(eq) },
                         ]}
                       >
                         <IconMoreVertical width={16} height={16} />

@@ -85,7 +85,7 @@ function FilaTipo({ tipo, esSuperAdmin, onEditar, onActivar, onEliminar, ocupado
           : `Pide: ${tipo.camposRequeridos.map((c) => CAMPOS_EQUIPO[c].etiqueta).join(", ")}, fechas de inspección y vencimiento.`}
       </p>
       <p className={CONTEO}>
-        {tipo.equipos} {tipo.equipos === 1 ? "equipo" : "equipos"}
+        {equiposService.textoConteoEquipos(tipo)}
         {tipo.asignados > 0 && ` · ${tipo.asignados} ${tipo.asignados === 1 ? "asignado" : "asignados"}`}
       </p>
       {esSuperAdmin && (
@@ -224,7 +224,7 @@ export default function ModalTiposEquipo({ open, onClose, onCambio }) {
   async function eliminar(tipo) {
     const ok = await confirmar({
       titulo: `¿Eliminar el tipo ${tipo.nombre}?`,
-      mensaje: `Se eliminará el tipo de equipo "${tipo.nombre}". Solo se puede si no tiene ningún equipo registrado (tiene ${tipo.equipos}). Esta acción no se puede deshacer.`,
+      mensaje: `Se eliminará el tipo de equipo "${tipo.nombre}". Solo se puede si no tiene ningún equipo registrado (tiene ${equiposService.textoConteoEquipos(tipo)}). Esta acción no se puede deshacer.`,
       tipo: "peligro",
       textoConfirmar: "Eliminar tipo",
       textoCargando: "Eliminando…",

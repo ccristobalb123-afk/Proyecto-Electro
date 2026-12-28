@@ -1,5 +1,6 @@
 import { useState } from "react";
 import * as vigenciasService from "../../services/vigenciasService";
+import { textoConteoEquipos } from "../../services/equiposService";
 import { useAsyncList } from "../../hooks/useAsyncList";
 import { useToast } from "../../context/ToastContext";
 import Loading from "../shared/Loading";
@@ -64,7 +65,7 @@ function FilaVigencia({ tipo, onGuardado }) {
       <div className={TIPO}>
         <div className={NOMBRE}>{tipo.nombre}</div>
         <div className={DETALLE}>
-          <span>{tipo.equipos === 1 ? "1 equipo" : `${tipo.equipos} equipos`}</span>
+          <span>{textoConteoEquipos(tipo)}</span>
           {!tipo.activo && <span className={MARCA}>Desactivado</span>}
           {tipo.antigua && <span className={MARCA}>Versión anterior</span>}
         </div>

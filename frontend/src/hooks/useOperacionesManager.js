@@ -11,6 +11,7 @@ import { useModal } from "./useModal";
 import { useToast } from "../context/ToastContext";
 import { useConfirm } from "../context/ConfirmContext";
 import ResumenCambioTipo from "../components/operaciones/ResumenCambioTipo";
+import ResumenEliminarEquipo from "../components/operaciones/ResumenEliminarEquipo";
 import { valoresEquipoVacios, valoresParaEnviar, hoyEnPeru, fotosIniciales, fotosQueFaltan } from "../components/operaciones/camposEquipo";
 import { textoDia, textoMeses, vencimientoEfectivo } from "../utils/vigenciaInspeccion";
 import { empresaPorDefecto, slugsPermitidos } from "../utils/empresas";
@@ -380,10 +381,13 @@ export function useOperacionesManager() {
     await acciones.ejecutar("modal", async () => {
       try {
         const actualizado = await equiposService.darDeBajaEquipo(modalBaja.dato.id, motivoBaja);
-        setEquipos((prev) => prev.map((eq) => (eq.id === actualizado.id ? actualizado : eq)));
+        // De baja solo se ve con el filtro «De baja»: con otro, sale de la lista.
+        setEquipos((prev) =>
+          filtroEstadoEquipo === "debaja" ? prev.map((eq) => (eq.id === actualizado.id ? actualizado : eq)) : prev.filter((eq) => eq.id !== actualizado.id)
+        );
         modalBaja.cerrar();
         setMotivoBaja("");
-        mostrarToast("Equipo dado de baja", { tipo: "success" });
+        mostrarToast("Equipo dado de baja. Lo encuentras con el filtro de estado «De baja».", { tipo: "success" });
       } catch (err) {
         setErrorAccion(err.message || "No se pudo dar de baja el equipo.");
       }
@@ -596,22 +600,33 @@ export function useOperacionesManager() {
     });
   }
 
+  // Eliminar definitivamente un equipo de baja (solo SuperAdmin): el
+  // diálogo dice qué se borrará y pide escribir su código o serial.
   async function handleEliminarEquipo(eq) {
+    let resumen;
+    try {
+      resumen = await equiposService.obtenerResumenEliminacion(eq.id);
+    } catch (err) {
+      mostrarToast(err.message || "No se pudo revisar qué se borraría con el equipo.", { tipo: "error" });
+      return;
+    }
     const ok = await confirmar({
-      titulo: `¿Eliminar el equipo ${eq.identificador}?`,
-      mensaje: `Se eliminará el equipo ${eq.identificador} (${eq.categoria}) con sus fotos y su hoja de vida, de forma permanente. Esta acción no se puede deshacer. Si solo quieres retirarlo de uso, usa "Dar de baja".`,
+      titulo: `¿Eliminar definitivamente el equipo ${resumen.identificador}?`,
+      mensaje: createElement(ResumenEliminarEquipo, { resumen }),
       tipo: "peligro",
-      textoConfirmar: "Eliminar equipo",
+      textoConfirmar: "Eliminar definitivamente",
       textoCargando: "Eliminando…",
-      palabraConfirmacion: eq.identificador,
-      accion: async () => {
-        await equiposService.eliminarEquipo(eq.id);
+      palabraConfirmacion: resumen.identificador,
+      accion: async (escrito) => {
+        await equiposService.eliminarEquipo(eq.id, escrito);
         setEquipos((prev) => prev.filter((x) => x.id !== eq.id));
       },
     });
-    if (ok) mostrarToast("Equipo eliminado", { tipo: "success" });
+    if (!ok) return;
+    mostrarToast(`Equipo ${resumen.identificador} eliminado definitivamente`, { tipo: "success" });
+    // Un tipo desactivado sin equipos deja de aparecer en el filtro.
+    recargarTipos();
   }
-
 
   function abrirEditarVehiculo(v) {
     setFVehiculoEditar({ placa: v.placa, tipoUnidad: v.tipoUnidad, cuadrilla: v.cuadrilla || "", documentos: vehiculosService.documentosFormDesde(v) });

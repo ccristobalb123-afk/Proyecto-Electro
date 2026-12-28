@@ -44,7 +44,14 @@ export const patchEquipo = asyncHandler(async (req, res) => {
 
 export const deleteEquipo = asyncHandler(async (req, res) => {
   const equipoId = Number(req.params.id);
-  res.json(await equiposService.eliminarEquipo(equipoId, req.empresasPermitidas));
+  if (!Number.isInteger(equipoId)) throw validacionFallida("Identificador de equipo inválido.");
+  res.json(await equiposService.eliminarEquipo(equipoId, req.body.confirmacion, req.empresasPermitidas, req.usuario));
+});
+
+export const getResumenEliminacion = asyncHandler(async (req, res) => {
+  const equipoId = Number(req.params.id);
+  if (!Number.isInteger(equipoId)) throw validacionFallida("Identificador de equipo inválido.");
+  res.json(await equiposService.resumenEliminacion(equipoId, req.empresasPermitidas));
 });
 
 // El body puede traer 1 de 3 formas (ver patchEstadoEquipoSchema) —

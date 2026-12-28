@@ -16,6 +16,12 @@ export async function listarCategorias() {
   return apiClient.get("/categorias-equipo");
 }
 
+// "4 equipos, 1 de baja": los de baja cuentan (impiden eliminar el tipo),
+// pero no se ven en el listado, así que se indican.
+export function textoConteoEquipos({ equipos, deBaja }) {
+  return `${equipos} ${equipos === 1 ? "equipo" : "equipos"}${deBaja > 0 ? `, ${deBaja} de baja` : ""}`;
+}
+
 // Todos los tipos con cuántos equipos tienen (pantalla "Tipos de equipo").
 export async function listarTiposGestion() {
   return apiClient.get("/categorias-equipo/gestion");
@@ -60,8 +66,17 @@ export async function actualizarEquipo(equipoId, datos) {
   return apiClient.patch(`/equipos/${equipoId}`, datos);
 }
 
-export async function eliminarEquipo(equipoId) {
-  return apiClient.delete(`/equipos/${equipoId}`);
+// Eliminar definitivamente: solo SuperAdmin y solo equipos de baja (el
+// backend responde 403 / 409 si no). `confirmacion`: el código o serial
+// escrito, que el backend vuelve a comprobar.
+export async function eliminarEquipo(equipoId, confirmacion) {
+  return apiClient.delete(`/equipos/${equipoId}`, { body: { confirmacion } });
+}
+
+// Qué se borraría: { identificador, categoria, empresa, fotos, eventos,
+// asignaciones, avisos, archivos }.
+export async function obtenerResumenEliminacion(equipoId) {
+  return apiClient.get(`/equipos/${equipoId}/resumen-eliminacion`);
 }
 
 // Un equipo vencido no pasa a Disponible por acá: se renuevan sus fechas

@@ -119,6 +119,26 @@ async function generar(archivo, tam, cargarOriginal) {
   return buffer;
 }
 
+const archivosDe = (hashes) => hashes.flatMap((h) => TAMANOS_MINIATURA.map((tam) => path.join(CARPETA, `${h}-${tam}.jpg`)));
+
+/** Cuántas miniaturas hay en disco de las fotos con esos sha256. */
+export async function contarMiniaturas(hashes) {
+  const hay = await Promise.all(archivosDe(hashes).map((a) => fs.promises.access(a).then(() => 1, () => 0)));
+  return hay.reduce((n, x) => n + x, 0);
+}
+
+/**
+ * Borra las miniaturas de las fotos con esos sha256 (al eliminar un
+ * equipo). Si una se está generando, espera a que termine para que no
+ * vuelva a aparecer. Las que no existen se ignoran.
+ */
+export async function borrarMiniaturas(hashes) {
+  for (const archivo of archivosDe(hashes)) {
+    await enCurso.get(archivo)?.catch(() => {});
+    await fs.promises.rm(archivo, { force: true });
+  }
+}
+
 /**
  * Borra las miniaturas que llevan DIAS_SIN_USO días sin servirse (fotos
  * reemplazadas o que nadie mira; si se vuelven a pedir, se regeneran) y

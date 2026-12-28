@@ -23,6 +23,7 @@ import "../components/operaciones/EquiposCards.css";
 import BarraFiltros from "../components/shared/BarraFiltros";
 import { opcionesEmpresa } from "../utils/empresas";
 import { useEmpresas } from "../hooks/useEmpresas";
+import { useAuth } from "../context/AuthContext";
 import MenuAcciones from "../components/shared/MenuAcciones";
 import { useClaveDeEnlace } from "../hooks/useFiltrosEnUrl";
 
@@ -38,6 +39,7 @@ export default function OperacionesConEnlace() {
 function Operaciones() {
   const o = useOperacionesManager();
   const empresas = useEmpresas();
+  const { usuario } = useAuth();
   const [tiposAbierto, setTiposAbierto] = useState(false);
 
   return (
@@ -97,7 +99,7 @@ function Operaciones() {
             opciones: o.tipos.map((t) => ({ valor: t.nombre, texto: t.nombre })),
           },
           o.tab === "equipos" && {
-            id: "estado", etiqueta: "Estado", todos: "Todos los estados", valor: o.filtroEstadoEquipo, onCambio: o.setFiltroEstadoEquipo,
+            id: "estado", etiqueta: "Estado", todos: "Todos (sin los de baja)", valor: o.filtroEstadoEquipo, onCambio: o.setFiltroEstadoEquipo,
             opciones: Object.entries(ESTADOS_EQUIPO).map(([valor, texto]) => ({ valor, texto })),
           },
           o.tab === "vehiculos" && {
@@ -124,6 +126,8 @@ function Operaciones() {
             equiposPorCategoria={o.equiposPorCategoria}
             tipos={o.tipos}
             hayFiltrosActivos={o.hayFiltrosEquipos}
+            viendoDeBaja={o.filtroEstadoEquipo === "debaja"}
+            puedeEliminar={!!usuario?.esSuperAdmin}
             onNuevo={o.openNuevo}
             onInspeccionar={o.abrirInspeccion}
             onDevolver={o.handleDevolver}

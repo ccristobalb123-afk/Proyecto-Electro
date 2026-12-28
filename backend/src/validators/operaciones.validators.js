@@ -116,6 +116,13 @@ export const darDeBajaSchema = z.object({
   motivo: z.string().trim().min(1, "Ingresa el motivo de la baja."),
 });
 
+// Eliminar definitivamente: el código (o serial) escrito para confirmar.
+const MENSAJE_CONFIRMACION = "Escribe el código o serial del equipo para confirmar que se elimina.";
+export const eliminarEquipoSchema = z.object(
+  { confirmacion: z.string({ message: MENSAJE_CONFIRMACION }).trim().min(1, MENSAJE_CONFIRMACION).max(200, MENSAJE_CONFIRMACION) },
+  { message: MENSAJE_CONFIRMACION }
+);
+
 // El PATCH /equipos/:id/estado llega con 1 de 3 formas distintas según
 // a qué estado se quiere pasar — z.union() prueba las 3 y usa la que
 // calce, así el controller no tiene que adivinar a mano cuál validar.

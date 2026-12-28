@@ -313,5 +313,5 @@ export const apiClient = {
   post: (path, body, { signal } = {}) => apiRequest(path, { method: "POST", body, signal }),
   patch: (path, body, { signal } = {}) => apiRequest(path, { method: "PATCH", body, signal }),
   put: (path, body, { signal } = {}) => apiRequest(path, { method: "PUT", body, signal }),
-  delete: (path, { signal } = {}) => apiRequest(path, { method: "DELETE", signal }),
+  delete: (path, { signal, body } = {}) => apiRequest(path, { method: "DELETE", body, signal }),
 };

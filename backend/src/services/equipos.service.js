@@ -6,7 +6,9 @@ import { empresasParaFiltro, verificarAccesoEmpresa } from "../lib/autorizacionE
 import { camposDelTipo, ETIQUETAS_CAMPO, admiteRegistro, campoIdentificador, destinoApi, normalizarTexto } from "../lib/tiposEquipo.js";
 import { ENUM_A_TIPO } from "./vehiculos.service.js";
 import { fotosDeRegistro, resolverFotos, guardarFotos, textoFotosCambiadas, decodificarFoto, hashFoto, versionesDeFotos } from "../lib/fotosEquipo.js";
-import { obtenerMiniatura } from "../lib/miniaturas.js";
+import { obtenerMiniatura, contarMiniaturas, borrarMiniaturas } from "../lib/miniaturas.js";
+import { confirmaIdentificador } from "../lib/equiposDeBaja.js";
+import { registrarEventoAuditoria } from "../lib/seguridad.js";
 import { resolverVencimiento } from "../lib/vigenciaInspeccion.js";
 
 // Todas las columnas del equipo MENOS `fotos` (las 2 fotos en base64,
@@ -300,12 +302,14 @@ async function verificarUnicos(categoriaRow, data, excluirId = null) {
     if (!data[campo]) continue;
     const otro = await db.equipo.findFirst({
       where: { categoriaId: categoriaRow.id, [campo]: { equals: data[campo], mode: "insensitive" }, ...(excluirId ? { NOT: { id: excluirId } } : {}) },
-      select: { id: true },
+      select: { id: true, estado: true },
     });
     if (otro) {
       const nombreTipo = categoriaRow.nombre;
+      // De baja no aparece en la lista: sin decirlo, parecería un error.
+      const deBaja = otro.estado === "DEBAJA" ? " Está de baja, por eso no aparece en la lista: se ve con el filtro de estado «De baja»." : "";
       throw new ApiError(409, campo === "codigo" ? "CODIGO_DUPLICADO" : "SERIAL_DUPLICADO",
-        `Ya hay un equipo de tipo ${nombreTipo} con el ${campo === "codigo" ? "código" : "serial"} ${data[campo]}.`);
+        `Ya hay un equipo de tipo ${nombreTipo} con el ${campo === "codigo" ? "código" : "serial"} ${data[campo]}.${deBaja}`);
     }
   }
 }
@@ -339,6 +343,9 @@ export async function listarEquipos({ empresa, categoria, estado, q }, empresasP
   const equipos = await db.equipo.findMany({
     where: {
       empresa: { slug: { in: empresasFiltro } },
+      // Los de baja solo se ven pidiéndolos (?estado=debaja): ni en el
+      // listado ni en la búsqueda global, que usa este mismo listado.
+      estado: estado === "debaja" ? "DEBAJA" : { not: "DEBAJA" },
       ...(categoria ? { categoria: { nombre: { equals: categoria, mode: "insensitive" } } } : {}),
       ...(q
         ? {
@@ -483,21 +490,103 @@ export async function actualizarEquipo(equipoId, body, empresasPermitidas, usuar
   return serializarUno(actualizado);
 }
 
-// Solo se puede borrar un equipo que nunca tuvo actividad real (nadie
-// lo asignó, mandó a mantenimiento, etc. — solo su registro inicial) —
-// para cualquier otro caso, "Dar de baja" es la forma correcta de
-// retirarlo sin perder su historial.
-export async function eliminarEquipo(equipoId, empresasPermitidas) {
+// ---- Eliminar definitivamente ----
+// Solo SuperAdmin (lo exige la ruta) y solo equipos de baja: para retirar
+// un equipo sin perder su historial está "Dar de baja". Al borrar el
+// equipo, la base borra en cascada su hoja de vida, sus asignaciones y sus
+// fotos guardadas (fotos_equipo); los avisos enviados
+// (alertas_notificadas) no tienen clave foránea y se borran acá. Los
+// equipos no tienen archivos en uploads: sus fotos están en la base y en
+// disco solo quedan sus miniaturas (caché).
+
+const AVISOS_DE = (equipoId) => ({ tipo: "equipo_inspeccion", entidadId: equipoId });
+const errorNoDeBaja = (equipo) =>
+  conflicto(`No se puede eliminar el equipo ${identificadorEquipo(equipo)}: solo se eliminan definitivamente los equipos de baja.`, "EQUIPO_NO_DE_BAJA");
+
+// sha256 de todas las fotos del equipo, sin repetir: las guardadas para el
+// historial y las actuales (los equipos antiguos pueden tener sus fotos
+// solo en equipos.fotos).
+async function hashesDeFotos(cliente, equipoId, fotosActuales) {
+  const guardadas = await cliente.fotoEquipo.findMany({ where: { equipoId }, select: { hash: true } });
+  const actuales = (Array.isArray(fotosActuales) ? fotosActuales : []).filter((f) => typeof f === "string" && f).map(hashFoto);
+  return [...new Set([...guardadas.map((f) => f.hash), ...actuales])];
+}
+
+async function contarDependientes(cliente, equipoId) {
+  const [eventos, asignaciones, avisos] = await Promise.all([
+    cliente.historialEquipo.count({ where: { equipoId } }),
+    cliente.asignacionEquipo.count({ where: { equipoId } }),
+    cliente.alertaNotificada.count({ where: AVISOS_DE(equipoId) }),
+  ]);
+  return { eventos, asignaciones, avisos };
+}
+
+/** Qué se borraría con el equipo (para el diálogo de confirmación). */
+export async function resumenEliminacion(equipoId, empresasPermitidas) {
   const equipo = await buscarEquipo(equipoId, empresasPermitidas);
-  const eventosDeHistorial = await db.historialEquipo.count({ where: { equipoId } });
-  if (eventosDeHistorial > 1) {
-    throw conflicto(
-      `No se puede eliminar el equipo ${identificadorEquipo(equipo)}: ya tiene ${eventosDeHistorial - 1} ${eventosDeHistorial - 1 === 1 ? "evento" : "eventos"} en su hoja de vida (asignaciones, inspecciones, mantenimientos). Usa "Dar de baja" para retirarlo sin perder ese historial.`,
-      "EQUIPO_CON_HISTORIAL"
-    );
+  if (equipo.estado !== "DEBAJA") throw errorNoDeBaja(equipo);
+  const { fotos } = await db.equipo.findUniqueOrThrow({ where: { id: equipoId }, select: { fotos: true } });
+  const [hashes, conteo] = await Promise.all([hashesDeFotos(db, equipoId, fotos), contarDependientes(db, equipoId)]);
+  return {
+    identificador: identificadorEquipo(equipo),
+    categoria: equipo.categoria.nombre,
+    empresa: equipo.empresa.nombre,
+    fotos: hashes.length,
+    ...conteo,
+    archivos: await contarMiniaturas(hashes),
+  };
+}
+
+/**
+ * Borra el equipo y todo lo que depende de él en UNA transacción, con su
+ * fila bloqueada: el estado y el identificador escrito se comprueban sobre
+ * los datos que se borran, no sobre los que vio el navegador. Las
+ * miniaturas se borran después de confirmada: si eso fallara, el equipo ya
+ * no existe y limpiarMiniaturas las retira a los 90 días.
+ */
+export async function eliminarEquipo(equipoId, confirmacion, empresasPermitidas, usuario) {
+  await buscarEquipo(equipoId, empresasPermitidas);
+
+  const { equipo, hashes, conteo } = await db.$transaction(async (tx) => {
+    const equipo = await bloquearEquipo(tx, equipoId, { conFotos: true });
+    if (equipo.estado !== "DEBAJA") throw errorNoDeBaja(equipo);
+    if (!confirmaIdentificador(confirmacion, identificadorEquipo(equipo))) {
+      throw validacionFallida(`Lo que escribiste no coincide con ${identificadorEquipo(equipo)}. No se eliminó nada.`);
+    }
+    const hashes = await hashesDeFotos(tx, equipoId, equipo.fotos);
+    const conteo = await contarDependientes(tx, equipoId);
+    await tx.alertaNotificada.deleteMany({ where: AVISOS_DE(equipoId) });
+    await tx.equipo.delete({ where: { id: equipoId }, select: { id: true } });
+    return { equipo, hashes, conteo };
+  });
+
+  // Sin el motivo de la baja ni los destinatarios: pueden nombrar trabajadores.
+  registrarEventoAuditoria({
+    evento: "equipo_eliminado",
+    usuarioId: usuario.id,
+    usuario: usuario.usuario,
+    equipo: { id: equipo.id, codigo: equipo.codigo, serial: equipo.serial, tipo: equipo.categoria.nombre, empresa: equipo.empresa.slug },
+    borrado: { fotos: hashes.length, ...conteo },
+  });
+
+  try {
+    await borrarMiniaturas(await hashesSinUso(hashes));
+  } catch (err) {
+    console.error(`No se pudieron borrar las miniaturas del equipo eliminado ${equipoId}:`, err.message);
   }
-  await db.equipo.delete({ where: { id: equipoId }, select: { id: true } });
   return { ok: true };
+}
+
+// De esas fotos, las que ya no tiene ningún equipo (la misma imagen puede
+// estar en dos). versiones_fotos guarda los 12 primeros caracteres del hash.
+async function hashesSinUso(hashes) {
+  const [guardadas, actuales] = await Promise.all([
+    db.fotoEquipo.findMany({ where: { hash: { in: hashes } }, select: { hash: true } }),
+    db.equipo.findMany({ where: { versionesFotos: { hasSome: hashes.map((h) => h.slice(0, 12)) } }, select: { versionesFotos: true } }),
+  ]);
+  const enUso = new Set(guardadas.map((f) => f.hash));
+  const versionesEnUso = new Set(actuales.flatMap((e) => e.versionesFotos));
+  return hashes.filter((h) => !enUso.has(h) && !versionesEnUso.has(h.slice(0, 12)));
 }
 
 // ---- Asignación ----
@@ -512,7 +601,10 @@ export async function eliminarEquipo(equipoId, empresasPermitidas) {
 // `conFotos`: solo para las acciones que cambian fotos (necesitan las actuales).
 async function bloquearEquipo(tx, equipoId, { conFotos = false } = {}) {
   await tx.$queryRaw`SELECT id FROM equipos WHERE id = ${equipoId} FOR UPDATE`;
-  return tx.equipo.findUnique({ where: { id: equipoId }, select: conFotos ? SELECT_CON_FOTOS : SELECT });
+  const equipo = await tx.equipo.findUnique({ where: { id: equipoId }, select: conFotos ? SELECT_CON_FOTOS : SELECT });
+  // Lo eliminaron mientras se esperaba el bloqueo.
+  if (!equipo) throw new ApiError(404, "NO_ENCONTRADO", "El equipo no existe.");
+  return equipo;
 }
 
 // Cierra la asignación abierta (si hay) con su motivo. Devuelve a quién

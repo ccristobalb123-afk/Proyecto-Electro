@@ -43,7 +43,7 @@ export function ConfirmProvider({ children }) {
    * @param {string} [opciones.textoConfirmar='Confirmar'] - Ej. "Eliminar usuario".
    * @param {string} [opciones.textoCargando] - Ej. "Eliminando…".
    * @param {string} [opciones.palabraConfirmacion] - Texto a escribir para habilitar el botón.
-   * @param {() => Promise<any>} [opciones.accion] - Se ejecuta DENTRO del diálogo:
+   * @param {(escrito: string) => Promise<any>} [opciones.accion] - Recibe lo escrito en palabraConfirmacion. Se ejecuta DENTRO del diálogo:
    *   botón con estado de carga, y el diálogo solo se cierra si sale bien.
    *   Si falla, el error se muestra en el mismo diálogo.
    * @param {(err) => ({ texto: string, textoCargando?: string, accion: () => Promise<any> } | null)} [opciones.alternativa]
